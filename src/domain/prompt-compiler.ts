@@ -1,6 +1,8 @@
 import type {
+  AnnotationDoc,
   CaptureSession,
   ConsoleIssue,
+  FrameworkContext,
   NetworkFailure,
   PromptDocument,
   RedactionCounts,
@@ -8,6 +10,7 @@ import type {
   TrimSummary,
 } from "@/contracts";
 import { clampStepLimit } from "./collapse-steps";
+import { sanitizeFrameworkContext } from "./framework-sanitize";
 import {
   countRedactionTotal,
   mergeRedactionCounts,
@@ -24,6 +27,8 @@ export interface CompilePromptOptions {
   readonly stepLimit?: number | undefined;
   readonly maskEmails?: boolean | undefined;
   readonly includeScreenshotNote?: boolean | undefined;
+  readonly framework?: FrameworkContext | undefined;
+  readonly annotations?: AnnotationDoc | undefined;
 }
 
 const FOOTER_ASK = [
@@ -40,8 +45,10 @@ function renderMarkdown(params: {
   consoleIssues: readonly ConsoleIssue[];
   includeScreenshotNote: boolean;
   selectedLabel?: string | undefined;
+  framework?: FrameworkContext | undefined;
+  annotations?: AnnotationDoc | undefined;
 }): string {
-  const { session, steps, network, consoleIssues } = params;
+  const { session, steps, network, consoleIssues, framework, annotations } = params;
   const lines: string[] = [
     `# Bug Report: ${params.title || params.url}`,
     "",
@@ -63,6 +70,41 @@ function renderMarkdown(params: {
     lines.push(
       `- Annotated Screenshot: attached (${session.screenshot.width}x${session.screenshot.height}, ${session.screenshot.mimeType})`,
     );
+  }
+
+  if (annotations) {
+    const badges = annotations.ops.filter((op) => op.type === "badge");
+    for (const badge of badges) {
+      if (badge.linkedStepSeq !== undefined) {
+        lines.push(`- Screenshot badge ${badge.number} = step #${badge.linkedStepSeq}`);
+      } else {
+        lines.push(`- Screenshot badge ${badge.number} = unlinked`);
+      }
+    }
+  }
+
+  if (
+    framework &&
+    (framework.framework !== "unknown" || framework.rootSelector || framework.nextjs)
+  ) {
+    lines.push("", "## Framework Context");
+    lines.push(
+      `- Framework: ${framework.framework}${framework.frameworkVersion ? ` (${framework.frameworkVersion})` : ""}`,
+    );
+    if (framework.componentChain.length > 0) {
+      lines.push(`- Component Chain: ${framework.componentChain.join(" > ")}`);
+    }
+    if (framework.stateKeys.length > 0) {
+      lines.push(`- State Keys: ${framework.stateKeys.join(", ")}`);
+    }
+    if (framework.nextjs) {
+      lines.push(
+        `- Next.js: ${framework.nextjs.router} router${framework.nextjs.route ? ` (${framework.nextjs.route})` : ""}${framework.nextjs.version ? ` v${framework.nextjs.version}` : ""}`,
+      );
+    }
+    if (framework.rootSelector) {
+      lines.push(`- Root: \`${framework.rootSelector}\``);
+    }
   }
 
   lines.push("", `## Repro Steps (${steps.length})`);
@@ -106,7 +148,13 @@ function renderMarkdown(params: {
     lines.push("- (none captured)");
   } else {
     for (const issue of consoleIssues) {
-      lines.push(`- [${issue.level}] (×${issue.count}) ${issue.message}`);
+      if (issue.level === "rejection") {
+        const prefix = issue.rejection?.nonError ? "rejection:non-error" : "rejection";
+        const errName = issue.rejection?.name ? `${issue.rejection.name}: ` : "";
+        lines.push(`- [${prefix}] (×${issue.count}) ${errName}${issue.message}`);
+      } else {
+        lines.push(`- [${issue.level}] (×${issue.count}) ${issue.message}`);
+      }
       for (const frame of issue.topFrames) {
         lines.push(`  - ${frame}`);
       }
@@ -141,6 +189,10 @@ export function compilePrompt(
   if (selectedLabel) {
     absorb(selectedLabel.counts);
   }
+
+  const sanitizedFramework = opts.framework
+    ? sanitizeFrameworkContext(opts.framework, redactOpts)
+    : undefined;
 
   const sanitizedSteps: ReproStep[] = session.steps.slice(-stepLimit).map((step) => {
     const pRes = redactString(step.target.primary, redactOpts);
@@ -228,6 +280,8 @@ export function compilePrompt(
       consoleIssues: mutableConsole,
       includeScreenshotNote: opts.includeScreenshotNote ?? Boolean(session.screenshot),
       selectedLabel: selectedLabel?.text,
+      framework: sanitizedFramework,
+      annotations: opts.annotations,
     });
 
   let markdown = buildCurrent();

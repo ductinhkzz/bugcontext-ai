@@ -36,31 +36,30 @@ function storageCorrupt(
   });
 }
 
+export async function loadExtensionSettings(
+  storageArea: LocalStorageAreaLike = getDefaultLocalArea(),
+): Promise<Result<ExtensionSettings, BugContextError>> {
+  try {
+    const data = await storageArea.get(SETTINGS_STORAGE_KEY);
+    const raw = data[SETTINGS_STORAGE_KEY];
+    if (raw === undefined) {
+      return ok(DEFAULT_EXTENSION_SETTINGS);
+    }
+    const parsed = parseExtensionSettings(raw);
+    if (!parsed.ok) {
+      await storageArea.set({ [SETTINGS_STORAGE_KEY]: DEFAULT_EXTENSION_SETTINGS });
+      return err(storageCorrupt("Corrupt settings reset.", parsed.message));
+    }
+    return ok(parsed.data);
+  } catch (error) {
+    return err(storageCorrupt(`Load settings: ${unknownToErrorMessage(error)}`));
+  }
+}
+
 export function createSettingsStorageAdapter(
   storageArea: LocalStorageAreaLike = getDefaultLocalArea(),
 ): SettingsStorageAdapter {
-  const loadSettings = async (): Promise<Result<ExtensionSettings, BugContextError>> => {
-    try {
-      const data = await storageArea.get(SETTINGS_STORAGE_KEY);
-      const raw = data[SETTINGS_STORAGE_KEY];
-      if (raw === undefined) {
-        return ok(DEFAULT_EXTENSION_SETTINGS);
-      }
-      const parsed = parseExtensionSettings(raw);
-      if (!parsed.ok) {
-        await storageArea.set({ [SETTINGS_STORAGE_KEY]: DEFAULT_EXTENSION_SETTINGS });
-        return err(
-          storageCorrupt(
-            "Settings storage was corrupt and has been reset to defaults.",
-            parsed.message,
-          ),
-        );
-      }
-      return ok(parsed.data);
-    } catch (error) {
-      return err(storageCorrupt(`Failed to load settings: ${unknownToErrorMessage(error)}`));
-    }
-  };
+  const loadSettings = () => loadExtensionSettings(storageArea);
 
   const saveSettings = async (
     patch: Partial<ExtensionSettings>,
@@ -74,12 +73,12 @@ export function createSettingsStorageAdapter(
         schemaVersion: 1,
       });
       if (!merged.ok) {
-        return err(storageCorrupt("Invalid settings update rejected.", merged.message));
+        return err(storageCorrupt("Invalid settings.", merged.message));
       }
       await storageArea.set({ [SETTINGS_STORAGE_KEY]: merged.data });
       return ok(merged.data);
     } catch (error) {
-      return err(storageCorrupt(`Failed to persist settings: ${unknownToErrorMessage(error)}`));
+      return err(storageCorrupt(`Save settings: ${unknownToErrorMessage(error)}`));
     }
   };
 
@@ -88,13 +87,11 @@ export function createSettingsStorageAdapter(
     value: unknown,
   ): Promise<Result<void, BugContextError>> => {
     if (key !== SETTINGS_STORAGE_KEY) {
-      return err(
-        storageCorrupt(`Rejected non-settings key "${key}" in storage.local.`, undefined, false),
-      );
+      return err(storageCorrupt(`Invalid key "${key}".`, undefined, false));
     }
     const parsed = parseExtensionSettings(value);
     if (!parsed.ok) {
-      return err(storageCorrupt("Rejected invalid settings payload.", parsed.message));
+      return err(storageCorrupt("Invalid settings.", parsed.message));
     }
     await storageArea.set({ [SETTINGS_STORAGE_KEY]: parsed.data });
     return ok(undefined);

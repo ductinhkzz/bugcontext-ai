@@ -50,6 +50,25 @@ describe("bridgeSchema", () => {
         sessionId: "sess-1",
         channelToken: "tok_1234567890abcdef",
         payload: {
+          type: "CONSOLE_EVENT",
+          event: {
+            at: 2500,
+            level: "rejection",
+            message: "Promise failed",
+            stackFrames: ["at pay.ts:5"],
+            redactionsByClass: {},
+            rejection: {
+              name: "TypeError",
+              nonError: false,
+            },
+          },
+        },
+      },
+      {
+        __bugcontext: true,
+        sessionId: "sess-1",
+        channelToken: "tok_1234567890abcdef",
+        payload: {
           type: "NAV_EVENT",
           event: {
             at: 3000,

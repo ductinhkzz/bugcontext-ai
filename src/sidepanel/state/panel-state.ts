@@ -18,7 +18,8 @@ export type PanelStatusId =
   | "S14"
   | "S15"
   | "S16"
-  | "S17";
+  | "S17"
+  | "S18";
 
 export type NoticeSeverity = "neutral" | "info" | "success" | "warn" | "danger";
 
@@ -31,7 +32,13 @@ export interface StatusStripPresentation {
   readonly stateId: PanelStatusId;
   readonly label: string;
   readonly severity: NoticeSeverity;
-  readonly actionKind?: "stop" | "clear" | "cancel-pick" | "retry-copy" | "dismiss-quota";
+  readonly actionKind?:
+    | "stop"
+    | "clear"
+    | "cancel-pick"
+    | "done-annotate"
+    | "retry-copy"
+    | "dismiss-quota";
   readonly actionLabel?: string;
 }
 
@@ -41,6 +48,7 @@ export interface PanelDerivationInput {
   readonly isArming: boolean;
   readonly isPicking: boolean;
   readonly isCapturing: boolean;
+  readonly isAnnotating?: boolean | undefined;
   readonly quotaNoticeDismissed: boolean;
   readonly transientNotice: TransientNotice | null;
   readonly promptDoc: PromptDocument | null;
@@ -133,6 +141,16 @@ export function deriveStatusStrip(input: PanelDerivationInput): StatusStripPrese
       severity: "info",
       actionKind: "cancel-pick",
       actionLabel: "Cancel pick",
+    };
+  }
+
+  if (input.isAnnotating) {
+    return {
+      stateId: "S18",
+      label: "Annotating · Redact regions burn in on export",
+      severity: "info",
+      actionKind: "done-annotate",
+      actionLabel: "Done",
     };
   }
 

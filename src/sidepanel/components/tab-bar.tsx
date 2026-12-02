@@ -112,13 +112,23 @@ export function TabBar({
             }`}
           >
             <span className="truncate">{tab.shortLabel}</span>
-            {tab.count !== undefined && tab.count > 0 ? (
-              <span className="tabular-nums rounded-full bg-surface px-1.5 py-0.5 text-[11px] font-semibold leading-none text-text border border-border-strong">
-                {tab.count}
+            {tab.count !== undefined ? (
+              <span
+                aria-hidden={tab.count === 0}
+                className={`tabular-nums min-w-[20px] rounded-full border border-border-strong bg-surface px-1.5 py-0.5 text-center text-[11px] font-semibold leading-none text-text ${
+                  tab.count > 0 ? "" : "invisible"
+                }`}
+              >
+                {tab.count > 0 ? tab.count : "0"}
               </span>
             ) : null}
-            {tab.id === "preview" && hasScreenshot ? (
-              <span className="inline-block h-2 w-2 rounded-full bg-success" aria-hidden="true" />
+            {tab.id === "preview" ? (
+              <span
+                aria-hidden="true"
+                className={`inline-block h-2 w-2 shrink-0 rounded-full bg-success ${
+                  hasScreenshot ? "" : "invisible"
+                }`}
+              />
             ) : null}
             {selected ? (
               <span

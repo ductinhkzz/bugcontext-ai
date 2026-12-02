@@ -42,6 +42,10 @@ export const CaptureErrorCodeSchema = z.enum([
   "EXPORT_FAILED",
   "STORAGE_CORRUPT",
   "NO_ACTIVE_TAB",
+  "ANNOTATION_UNAVAILABLE",
+  "ANNOTATION_FLATTEN_FAILED",
+  "PROBE_FAILED",
+  "SPEC_GENERATION_FAILED",
 ]);
 export type CaptureErrorCode = z.infer<typeof CaptureErrorCodeSchema>;
 

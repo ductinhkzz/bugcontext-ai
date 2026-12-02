@@ -1,29 +1,28 @@
-import { createSettingsStorageAdapter } from "@/adapters/storage-local";
+import { loadExtensionSettings } from "@/adapters/storage-local";
 import { createSessionStorageAdapter } from "@/adapters/storage-session";
 import { pendingCaptureStorageKey } from "@/adapters/storage-session-reader";
-import { unknownToErrorMessage } from "@/contracts/constants";
 import { createCaptureHandler } from "./capture-handler";
+import { createFrameworkProbeRunner } from "./framework-probe-runner";
 import { createSessionRouter } from "./session-router";
 
 const sessionStorage = createSessionStorageAdapter();
-const settingsStorage = createSettingsStorageAdapter();
 const captureHandler = createCaptureHandler({ sessionStorage });
+const probeRunner = createFrameworkProbeRunner({
+  onDiagnostic: async (tabId, entry) => {
+    await sessionStorage.appendDiagnostic(tabId, entry);
+  },
+});
 const router = createSessionRouter({
   sessionStorage,
-  settingsStorage,
+  settingsStorage: { loadSettings: () => loadExtensionSettings() },
   captureHandler,
+  probeRunner,
 });
 
 chrome.action.onClicked.addListener((tab) => {
   // Must open Side Panel synchronously before any await to preserve activeTab/user gesture
   if (tab.id !== undefined) {
-    const tabId = tab.id;
-    void chrome.sidePanel.open({ tabId }).catch((error) => {
-      console.warn(
-        `[BugContext] sidePanel.open failed for tab ${tabId}:`,
-        unknownToErrorMessage(error),
-      );
-    });
+    void chrome.sidePanel.open({ tabId: tab.id }).catch((e) => console.debug("bc:panel", e));
   }
   void router.handleActionClicked(tab);
 });
@@ -45,7 +44,7 @@ chrome.commands.onCommand.addListener((command, tab) => {
     if (!rawRes.ok || !rawRes.capture) {
       await sessionStorage.setTabError(targetTabId, {
         code: rawRes.ok ? "CAPTURE_FAILED" : rawRes.code,
-        message: rawRes.ok ? "Screenshot capture returned no image." : rawRes.message,
+        message: rawRes.ok ? "No image captured." : rawRes.message,
         at: Date.now(),
       });
       return;
@@ -64,9 +63,7 @@ chrome.commands.onCommand.addListener((command, tab) => {
       [pendingCaptureStorageKey(targetTabId)]: rawRes.capture,
     });
   };
-  void handleCaptureCommand().catch((error) => {
-    console.warn("[BugContext] capture-screenshot command failed:", unknownToErrorMessage(error));
-  });
+  void handleCaptureCommand().catch((e) => console.debug("bc:cmd", e));
 });
 
 chrome.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
@@ -91,7 +88,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       sendResponse({
         ok: false,
         code: "CAPTURE_FAILED",
-        message: err instanceof Error ? err.message : "Unexpected background error",
+        message: err instanceof Error ? err.message : "Background error",
       });
     });
   return true;

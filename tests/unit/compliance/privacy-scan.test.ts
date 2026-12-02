@@ -1,4 +1,5 @@
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { describe, expect, test } from "bun:test";
 import { runPrivacyScan } from "../../../scripts/scan-privacy";
@@ -9,6 +10,34 @@ describe("privacy & M1 compliance scan", () => {
   test("zero outbound network calls, zero DOM leaks in domain, and zero ad containers", () => {
     const violations = runPrivacyScan(REPO_ROOT);
     expect(violations).toEqual([]);
+  });
+
+  test("forbids eval() and new Function() in src/ while ignoring comments and strings", () => {
+    const tmpRoot = mkdtempSync(path.join(os.tmpdir(), "bugcontext-privacy-"));
+    try {
+      const srcDir = path.join(tmpRoot, "src");
+      mkdirSync(srcDir, { recursive: true });
+      writeFileSync(
+        path.join(srcDir, "safe.ts"),
+        `// eval("ignore") and new Function("ignore")\nexport const msg = "eval('safe') new Function('safe')";\n`,
+      );
+      writeFileSync(path.join(srcDir, "bad-eval.ts"), `export const x = eval("1 + 1");\n`);
+      writeFileSync(
+        path.join(srcDir, "bad-fn.ts"),
+        `export const fn = new Function("return 1");\n`,
+      );
+
+      const violations = runPrivacyScan(tmpRoot);
+      expect(violations.some((v) => v.file.endsWith("safe.ts"))).toBe(false);
+      expect(
+        violations.some((v) => v.file.endsWith("bad-eval.ts") && v.reason.includes("eval")),
+      ).toBe(true);
+      expect(
+        violations.some((v) => v.file.endsWith("bad-fn.ts") && v.reason.includes("Function")),
+      ).toBe(true);
+    } finally {
+      rmSync(tmpRoot, { recursive: true, force: true });
+    }
   });
 
   test("M1 legal routes exist without ads and include required SEO metadata", () => {

@@ -78,6 +78,14 @@ export function runPrivacyScan(rootDir = REPO_ROOT): Violation[] {
         reason: "Forbidden untrusted storage access or chrome.downloads",
       });
     }
+
+    if (/\beval\s*\(/.test(codeNoStrings)) {
+      violations.push({ file: rel, reason: "Forbidden eval() usage" });
+    }
+
+    if (/\bnew\s+Function\b/.test(codeNoStrings)) {
+      violations.push({ file: rel, reason: "Forbidden new Function() usage" });
+    }
   }
 
   try {

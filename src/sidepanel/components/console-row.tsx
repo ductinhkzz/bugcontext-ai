@@ -10,6 +10,7 @@ export interface ConsoleRowProps {
 
 export function ConsoleRow({ issue, index, onSelect }: ConsoleRowProps) {
   const isWarn = issue.level === "warn";
+  const isRejection = issue.level === "rejection";
 
   return (
     <button
@@ -24,6 +25,14 @@ export function ConsoleRow({ issue, index, onSelect }: ConsoleRowProps) {
         ) : (
           <AlertCircle className="h-4 w-4 shrink-0 text-danger" aria-label={issue.level} />
         )}
+        {isRejection ? (
+          <span
+            data-testid="rejection-badge"
+            className="shrink-0 rounded border border-border-strong bg-danger-bg px-1.5 py-0.5 text-[11px] font-bold uppercase tracking-wide text-danger"
+          >
+            REJECTION
+          </span>
+        ) : null}
         <span className="truncate text-[13px] font-semibold text-text">
           {renderRedactedText(issue.message)}
         </span>

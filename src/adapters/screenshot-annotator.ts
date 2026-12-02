@@ -1,12 +1,14 @@
-import type { AnnotatedScreenshot, RawCaptureResult, Result } from "@/contracts";
+import type { AnnotatedScreenshot, RawCaptureResult, Result, ScreenshotBase } from "@/contracts";
 import { unknownToErrorMessage } from "@/contracts/constants";
 import { BugContextError, err, ok } from "@/contracts/runtime-errors";
+import {
+  drawPickerHighlight,
+  M1_HIGHLIGHT_COLOR,
+  type HighlightCanvasSurface,
+} from "@/domain/highlight-draw";
 
 const MAX_CANVAS_WIDTH = 1920;
 const PNG_BYTE_THRESHOLD = 1_572_864; // 1.5 MB
-const HIGHLIGHT_COLOR = "#1D4ED8";
-const LABEL_TEXT_COLOR = "#FFFFFF";
-const SCRIM_COLOR = "rgba(11, 16, 32, 0.30)";
 
 export interface Canvas2dLike {
   drawImage: (image: ImageBitmap, dx: number, dy: number, dw: number, dh: number) => void;
@@ -63,15 +65,107 @@ export async function blobToDataUrl(blob: Blob): Promise<string> {
   return `data:${mime};base64,${btoa(binary)}`;
 }
 
-function clamp(val: number, min: number, max: number): number {
-  return Math.max(min, Math.min(max, val));
+function toHighlightSurface(
+  ctx: Canvas2dLike,
+  width: number,
+  height: number,
+): HighlightCanvasSurface {
+  return {
+    width,
+    height,
+    get fillStyle() {
+      return ctx.fillStyle;
+    },
+    set fillStyle(val: string) {
+      ctx.fillStyle = val;
+    },
+    get strokeStyle() {
+      return ctx.strokeStyle;
+    },
+    set strokeStyle(val: string) {
+      ctx.strokeStyle = val;
+    },
+    get lineWidth() {
+      return ctx.lineWidth;
+    },
+    set lineWidth(val: number) {
+      ctx.lineWidth = val;
+    },
+    get font() {
+      return ctx.font;
+    },
+    set font(val: string) {
+      ctx.font = val;
+    },
+    get textBaseline() {
+      const tb = ctx.textBaseline;
+      return tb === "top" || tb === "middle" || tb === "alphabetic" || tb === "bottom"
+        ? tb
+        : "alphabetic";
+    },
+    set textBaseline(val: "top" | "middle" | "alphabetic" | "bottom") {
+      ctx.textBaseline = val;
+    },
+    fillRect: (x, y, w, h) => ctx.fillRect(x, y, w, h),
+    strokeRect: (x, y, w, h) => ctx.strokeRect(x, y, w, h),
+    measureText: (txt) => ctx.measureText(txt),
+    fillText: (txt, x, y) => ctx.fillText(txt, x, y),
+  };
+}
+
+function wrapOffscreen2dContext(ctx: OffscreenCanvasRenderingContext2D): Canvas2dLike {
+  return {
+    drawImage: (image, dx, dy, dw, dh) => ctx.drawImage(image, dx, dy, dw, dh),
+    get fillStyle() {
+      return typeof ctx.fillStyle === "string" ? ctx.fillStyle : "#000000";
+    },
+    set fillStyle(val: string) {
+      ctx.fillStyle = val;
+    },
+    get strokeStyle() {
+      return typeof ctx.strokeStyle === "string" ? ctx.strokeStyle : "#000000";
+    },
+    set strokeStyle(val: string) {
+      ctx.strokeStyle = val;
+    },
+    get lineWidth() {
+      return ctx.lineWidth;
+    },
+    set lineWidth(val: number) {
+      ctx.lineWidth = val;
+    },
+    get font() {
+      return ctx.font;
+    },
+    set font(val: string) {
+      ctx.font = val;
+    },
+    get textBaseline() {
+      return ctx.textBaseline;
+    },
+    set textBaseline(val: CanvasTextBaseline) {
+      ctx.textBaseline = val;
+    },
+    fillRect: (x, y, w, h) => ctx.fillRect(x, y, w, h),
+    strokeRect: (x, y, w, h) => ctx.strokeRect(x, y, w, h),
+    measureText: (txt) => ctx.measureText(txt),
+    fillText: (txt, x, y) => ctx.fillText(txt, x, y),
+  };
 }
 
 function defaultDeps(): AnnotatorDeps {
   return {
     decodeBitmap: (blob) => createImageBitmap(blob),
-    createCanvas: (width, height) =>
-      new OffscreenCanvas(width, height) as unknown as OffscreenCanvasLike,
+    createCanvas: (width, height) => {
+      const canvas = new OffscreenCanvas(width, height);
+      return {
+        getContext: (type) => {
+          const ctx = canvas.getContext(type);
+          return ctx ? wrapOffscreen2dContext(ctx) : null;
+        },
+        convertToBlob: (opts) => canvas.convertToBlob(opts),
+      };
+    },
     encodeDataUrl: blobToDataUrl,
     nowFn: Date.now,
   };
@@ -107,49 +201,14 @@ export async function annotateScreenshot(
 
     const sel = input.selectedElement;
     if (sel?.rect) {
-      const rx = clamp(sel.rect.x * input.dpr * scale, 0, width);
-      const ry = clamp(sel.rect.y * input.dpr * scale, 0, height);
-      const rw = clamp(sel.rect.width * input.dpr * scale, 0, width - rx);
-      const rh = clamp(sel.rect.height * input.dpr * scale, 0, height - ry);
-
-      if (rw > 0 && rh > 0) {
-        // 4-quadrant outer dim scrim
-        ctx.fillStyle = SCRIM_COLOR;
-        if (ry > 0) {
-          ctx.fillRect(0, 0, width, ry);
-        }
-        if (ry + rh < height) {
-          ctx.fillRect(0, ry + rh, width, height - (ry + rh));
-        }
-        if (rx > 0) {
-          ctx.fillRect(0, ry, rx, rh);
-        }
-        if (rx + rw < width) {
-          ctx.fillRect(rx + rw, ry, width - (rx + rw), rh);
-        }
-
-        // 3 px accent stroke
-        ctx.strokeStyle = HIGHLIGHT_COLOR;
-        ctx.lineWidth = 3;
-        ctx.strokeRect(rx, ry, rw, rh);
-
-        // Selector label chip
-        const label = sel.primary.slice(0, 80);
-        ctx.font = '600 12px ui-monospace, "SF Mono", Menlo, Consolas, monospace';
-        ctx.textBaseline = "middle";
-        const padX = 8;
-        const pillH = 22;
-        const measured = ctx.measureText(label).width;
-        const pillW = Math.min(width - 8, Math.ceil(measured) + padX * 2);
-        const pillX = clamp(rx, 4, Math.max(4, width - pillW - 4));
-        const pillY = ry >= 28 ? ry - 26 : clamp(ry + 4, 4, Math.max(4, height - pillH - 4));
-
-        ctx.fillStyle = HIGHLIGHT_COLOR;
-        ctx.fillRect(pillX, pillY, pillW, pillH);
-
-        ctx.fillStyle = LABEL_TEXT_COLOR;
-        ctx.fillText(label, pillX + padX, pillY + pillH / 2);
-      }
+      drawPickerHighlight(toHighlightSurface(ctx, width, height), {
+        rect: sel.rect,
+        pxPerCss: input.dpr * scale,
+        label: sel.primary,
+        color: M1_HIGHLIGHT_COLOR,
+        lineWidthPx: 3,
+        withScrim: true,
+      });
     }
 
     let mimeType: "image/png" | "image/webp" = "image/png";
@@ -184,6 +243,72 @@ export async function annotateScreenshot(
         code: "CAPTURE_FAILED",
         context: "adapter",
         message: `Screenshot annotation failed: ${unknownToErrorMessage(error)}`,
+      }),
+    );
+  } finally {
+    if (bitmap && typeof bitmap.close === "function") {
+      bitmap.close();
+    }
+  }
+}
+
+/**
+ * Produces an unannotated, <= 1920 px wide `ScreenshotBase` suitable for RAM-only `shotbase:<tabId>`.
+ */
+export async function prepareScreenshotBase(
+  input: RawCaptureResult,
+  sessionId: string,
+  capturedAt = Date.now(),
+  deps: AnnotatorDeps = defaultDeps(),
+): Promise<Result<ScreenshotBase, BugContextError>> {
+  let bitmap: ImageBitmap | null = null;
+  try {
+    const rawBlob = dataUrlToBlob(input.dataUrl);
+    bitmap = await deps.decodeBitmap(rawBlob);
+
+    const scale = bitmap.width > MAX_CANVAS_WIDTH ? MAX_CANVAS_WIDTH / bitmap.width : 1;
+    const width = Math.max(1, Math.round(bitmap.width * scale));
+    const height = Math.max(1, Math.round(bitmap.height * scale));
+
+    const canvas = deps.createCanvas(width, height);
+    const ctx = canvas.getContext("2d");
+    if (!ctx) {
+      return err(
+        new BugContextError({
+          code: "ANNOTATION_UNAVAILABLE",
+          context: "adapter",
+          message: "Failed to acquire 2D OffscreenCanvas context for base.",
+        }),
+      );
+    }
+
+    ctx.drawImage(bitmap, 0, 0, width, height);
+
+    let mimeType: "image/png" | "image/webp" = "image/png";
+    let encodedBlob = await canvas.convertToBlob({ type: "image/png" });
+    if (encodedBlob.size > PNG_BYTE_THRESHOLD) {
+      mimeType = "image/webp";
+      encodedBlob = await canvas.convertToBlob({ type: "image/webp", quality: 0.9 });
+    }
+
+    const dataUrl = await deps.encodeDataUrl(encodedBlob);
+    return ok({
+      sessionId,
+      dataUrl,
+      mimeType,
+      width,
+      height,
+      cssWidth: Math.max(1, Math.round(input.viewport.width)),
+      cssHeight: Math.max(1, Math.round(input.viewport.height)),
+      dpr: input.dpr,
+      capturedAt,
+    });
+  } catch (error) {
+    return err(
+      new BugContextError({
+        code: "ANNOTATION_UNAVAILABLE",
+        context: "adapter",
+        message: `Screenshot base preparation failed: ${unknownToErrorMessage(error)}`,
       }),
     );
   } finally {

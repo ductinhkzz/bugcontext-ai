@@ -52,6 +52,11 @@ function buildStandaloneEntriesPlugin(): Plugin {
             entry: path.resolve(__dirname, "src/capture/isolated/index.ts"),
             fileName: "capture-isolated.js",
           },
+          {
+            name: "BugContextFrameworkProbe",
+            entry: path.resolve(__dirname, "src/capture/probe/index.ts"),
+            fileName: "framework-probe.js",
+          },
         ] as const;
 
         for (const item of entries) {
@@ -119,8 +124,36 @@ export default defineConfig(({ command }) => {
           chunkFileNames: "assets/[name]-[hash].js",
           assetFileNames: "assets/[name]-[hash][extname]",
           manualChunks(id) {
-            if (id.includes("node_modules/fflate")) {
+            const normalized = id.split(path.sep).join("/");
+            if (normalized.includes("/node_modules/fflate/")) {
               return "fflate";
+            }
+            if (
+              normalized.includes("/src/sidepanel/annotator/") ||
+              normalized.includes("/src/domain/annotation-") ||
+              normalized.includes("/src/domain/pixelate") ||
+              normalized.includes("/src/adapters/dom-surface") ||
+              normalized.includes("/src/adapters/annotation-flatten")
+            ) {
+              return "annotator";
+            }
+            if (
+              normalized.includes("/src/domain/playwright-spec") ||
+              normalized.includes("/src/domain/selector-parse")
+            ) {
+              return "playwright-spec";
+            }
+            if (
+              normalized.includes("/node_modules/react/") ||
+              normalized.includes("/node_modules/react-dom/") ||
+              normalized.includes("/node_modules/scheduler/") ||
+              normalized.includes("/node_modules/lucide-react/") ||
+              normalized.includes("/src/contracts/") ||
+              normalized.includes("/src/domain/redact") ||
+              normalized.includes("/src/adapters/screenshot-annotator") ||
+              normalized.includes("/src/sidepanel/hooks/use-panel-shortcuts")
+            ) {
+              return "vendor";
             }
             return undefined;
           },

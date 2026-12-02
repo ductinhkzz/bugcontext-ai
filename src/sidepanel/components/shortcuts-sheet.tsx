@@ -28,6 +28,8 @@ export function ShortcutsSheet({ open, onClose }: ShortcutsSheetProps) {
     { keys: `${mod}+Enter`, label: "Copy AI Prompt" },
     { keys: `${mod}+Shift+E / Alt+E`, label: "Export .zip bundle" },
     { keys: "Alt+P", label: "Toggle element picker" },
+    { keys: "Alt+A", label: "Toggle screenshot annotator" },
+    { keys: `${mod}+Z / ${mod}+Shift+Z`, label: "Undo / redo screenshot annotation" },
     { keys: `${mod}+/`, label: "Open keyboard shortcuts" },
     { keys: "Esc", label: "Cancel pick, close sheet or toast" },
     { keys: "↑ / ↓ / Enter", label: "Navigate rows and open details" },

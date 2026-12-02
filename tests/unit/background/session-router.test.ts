@@ -4,6 +4,7 @@ import {
   createSessionStorageAdapter,
   type SessionStorageAreaLike,
 } from "@/adapters/storage-session";
+import { readPickerState } from "@/adapters/storage-session-reader";
 import { createCaptureHandler } from "@/background/capture-handler";
 import { createSessionRouter } from "@/background/session-router";
 import { err, BugContextError, ok } from "@/contracts";
@@ -28,7 +29,11 @@ function makeInMemorySessionStorage() {
       for (const k of arr) delete store[k];
     },
   };
-  return createSessionStorageAdapter(area);
+  return { area, adapter: createSessionStorageAdapter(area) };
+}
+
+function makeInMemorySessionStorageAdapter() {
+  return makeInMemorySessionStorage().adapter;
 }
 
 function makeInMemorySettingsStorage() {
@@ -46,7 +51,7 @@ function makeInMemorySettingsStorage() {
 
 describe("sessionRouter", () => {
   test("arms on normal page, ingests batch, and transitions to PAUSED_NEEDS_REARM on cross-origin nav", async () => {
-    const sessionStorage = makeInMemorySessionStorage();
+    const sessionStorage = makeInMemorySessionStorageAdapter();
     const settingsStorage = makeInMemorySettingsStorage();
     let shouldFailInject = false;
 
@@ -107,7 +112,7 @@ describe("sessionRouter", () => {
   });
 
   test("records RESTRICTED_PAGE error on chrome:// pages", async () => {
-    const sessionStorage = makeInMemorySessionStorage();
+    const sessionStorage = makeInMemorySessionStorageAdapter();
     const settingsStorage = makeInMemorySettingsStorage();
 
     const router = createSessionRouter({
@@ -122,7 +127,7 @@ describe("sessionRouter", () => {
   });
 
   test("GET_ACTIVE_TAB_STATUS treats undefined tab.url (ungranted activeTab) as S0, not RESTRICTED_PAGE", async () => {
-    const sessionStorage = makeInMemorySessionStorage();
+    const sessionStorage = makeInMemorySessionStorageAdapter();
     const settingsStorage = makeInMemorySettingsStorage();
 
     const router = createSessionRouter({
@@ -140,7 +145,7 @@ describe("sessionRouter", () => {
   });
 
   test("tracks START_ELEMENT_PICKER, PICKER_CANCELLED, and ELEMENT_PICKED in pickerState", async () => {
-    const sessionStorage = makeInMemorySessionStorage();
+    const { area, adapter: sessionStorage } = makeInMemorySessionStorage();
     const settingsStorage = makeInMemorySettingsStorage();
 
     const router = createSessionRouter({
@@ -158,15 +163,15 @@ describe("sessionRouter", () => {
 
     await router.handleActionClicked({ id: 15, url: "https://app.test" });
     await router.handleRuntimeMessage({ type: "START_ELEMENT_PICKER", tabId: 15 });
-    expect((await sessionStorage.getPickerState(15))?.active).toBe(true);
+    expect((await readPickerState(15, area))?.active).toBe(true);
 
     await router.handleRuntimeMessage({ type: "PICKER_CANCELLED", sessionId: "sess-pick" }, 15);
-    const cancelledState = await sessionStorage.getPickerState(15);
+    const cancelledState = await readPickerState(15, area);
     expect(cancelledState?.active).toBe(false);
     expect(cancelledState?.reason).toBe("cancelled");
 
     await router.handleRuntimeMessage({ type: "START_ELEMENT_PICKER", tabId: 15 });
-    expect((await sessionStorage.getPickerState(15))?.active).toBe(true);
+    expect((await readPickerState(15, area))?.active).toBe(true);
 
     await router.handleRuntimeMessage(
       {
@@ -176,8 +181,66 @@ describe("sessionRouter", () => {
       },
       15,
     );
-    const pickedState = await sessionStorage.getPickerState(15);
+    const pickedState = await readPickerState(15, area);
     expect(pickedState?.active).toBe(false);
     expect(pickedState?.reason).toBe("picked");
+  });
+
+  test("ELEMENT_PICKED triggers non-blocking framework probe only when includeFrameworkContext is true", async () => {
+    const sessionStorage = makeInMemorySessionStorageAdapter();
+    const settingsStorage = makeInMemorySettingsStorage();
+    const probeCalls: Array<{
+      tabId: number;
+      sessionId: string;
+      includeFrameworkContext: boolean;
+    }> = [];
+
+    const router = createSessionRouter({
+      sessionStorage,
+      settingsStorage,
+      captureHandler: createCaptureHandler({ sessionStorage }),
+      generateSessionId: () => "sess-probe",
+      generateChannelToken: () => "2".repeat(32),
+      injectScripts: async () => ok(undefined),
+      probeRunner: {
+        async runProbeForPick(params) {
+          probeCalls.push({
+            tabId: params.tabId,
+            sessionId: params.sessionId,
+            includeFrameworkContext: params.includeFrameworkContext,
+          });
+          return null;
+        },
+      },
+    });
+
+    await router.handleActionClicked({ id: 18, url: "https://app.test" });
+    await router.handleRuntimeMessage(
+      {
+        type: "ELEMENT_PICKED",
+        sessionId: "sess-probe",
+        element: { primary: "#submit", fallbacks: [], tag: "button" },
+      },
+      18,
+    );
+    await new Promise((r) => setTimeout(r, 10));
+    expect(probeCalls.length).toBe(1);
+    expect(probeCalls[0]).toEqual({
+      tabId: 18,
+      sessionId: "sess-probe",
+      includeFrameworkContext: true,
+    });
+
+    await settingsStorage.saveSettings({ includeFrameworkContext: false });
+    await router.handleRuntimeMessage(
+      {
+        type: "ELEMENT_PICKED",
+        sessionId: "sess-probe",
+        element: { primary: "#submit", fallbacks: [], tag: "button" },
+      },
+      18,
+    );
+    await new Promise((r) => setTimeout(r, 10));
+    expect(probeCalls.length).toBe(1);
   });
 });

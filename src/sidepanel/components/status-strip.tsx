@@ -1,4 +1,13 @@
-import { AlertTriangle, Camera, Circle, Crosshair, Info, Loader2, Square } from "lucide-react";
+import {
+  AlertTriangle,
+  Camera,
+  Circle,
+  Crosshair,
+  Info,
+  Loader2,
+  Pencil,
+  Square,
+} from "lucide-react";
 import type { StatusStripPresentation } from "../state/panel-state";
 
 export interface StatusStripProps {
@@ -33,6 +42,8 @@ function StatusIcon({ status }: { readonly status: StatusStripPresentation }) {
     case "S12":
     case "S15":
       return <Info className="h-4 w-4 shrink-0 text-accent" aria-hidden="true" />;
+    case "S18":
+      return <Pencil className="h-4 w-4 shrink-0 text-accent" aria-hidden="true" />;
     default:
       return <Circle className="h-3.5 w-3.5 shrink-0 text-text-muted" aria-hidden="true" />;
   }

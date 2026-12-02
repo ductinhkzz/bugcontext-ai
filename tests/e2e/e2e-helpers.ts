@@ -16,22 +16,27 @@ export function resolveChromiumExecutable(): string | undefined {
   if (existsSync(defaultPath)) {
     return defaultPath;
   }
-  const cacheDir = path.join(os.homedir(), "Library/Caches/ms-playwright");
-  if (!existsSync(cacheDir)) {
-    return undefined;
-  }
-  const dirs = readdirSync(cacheDir)
-    .filter((d) => d.startsWith("chromium-"))
-    .sort()
-    .reverse();
-  for (const dir of dirs) {
-    const candidate = path.join(
-      cacheDir,
-      dir,
-      "chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing",
-    );
-    if (existsSync(candidate)) {
-      return candidate;
+  const cacheDirs = [
+    path.join(os.homedir(), "Library/Caches/ms-playwright"),
+    path.join("/Users", os.userInfo().username, "Library/Caches/ms-playwright"),
+  ];
+  for (const cacheDir of cacheDirs) {
+    if (!existsSync(cacheDir)) {
+      continue;
+    }
+    const dirs = readdirSync(cacheDir)
+      .filter((d) => d.startsWith("chromium-"))
+      .sort()
+      .reverse();
+    for (const dir of dirs) {
+      const candidate = path.join(
+        cacheDir,
+        dir,
+        "chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing",
+      );
+      if (existsSync(candidate)) {
+        return candidate;
+      }
     }
   }
   return undefined;

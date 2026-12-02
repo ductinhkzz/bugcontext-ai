@@ -8,7 +8,7 @@ import type {
 } from "@/contracts";
 import { isRedactionClass } from "@/contracts/runtime-validators";
 import { collapseSteps } from "./collapse-steps";
-import { upsertConsoleIssue } from "./dedupe";
+import { upsertIngestedConsoleIssue } from "./dedupe-core";
 import { mergeRedactionCounts } from "./redaction-counts";
 
 const MAX_SESSION_ITEMS = 500;
@@ -81,7 +81,7 @@ export function applyEventBatch(
 
   let mergedConsole = session.consoleIssues;
   for (const rawConsole of batch.consoleEvents) {
-    mergedConsole = upsertConsoleIssue(mergedConsole, rawConsole, rawConsole.at);
+    mergedConsole = upsertIngestedConsoleIssue(mergedConsole, rawConsole, rawConsole.at);
   }
 
   let redactions = mergeRedactionCounts(
@@ -118,15 +118,15 @@ export function applyEventBatch(
   });
 }
 
-function estimatePayloadBytes(session: CaptureSession): number {
-  return JSON.stringify({
-    steps: session.steps,
-    networkFailures: session.networkFailures,
-    consoleIssues: session.consoleIssues,
-  }).length;
+function estimatePayloadBytes(
+  steps: readonly ReproStep[],
+  networkFailures: CaptureSession["networkFailures"],
+  consoleIssues: CaptureSession["consoleIssues"],
+): number {
+  return JSON.stringify({ steps, networkFailures, consoleIssues }).length;
 }
 
-function shiftOldestItem(
+export function shiftOldestItem(
   steps: ReproStep[],
   networkFailures: CaptureSession["networkFailures"],
   consoleIssues: CaptureSession["consoleIssues"],
@@ -152,43 +152,27 @@ export function enforceSessionCaps(session: CaptureSession): CaptureSession {
   const consoleIssues = [...session.consoleIssues];
   let dropped = 0;
 
-  while (steps.length + networkFailures.length + consoleIssues.length > MAX_SESSION_ITEMS) {
-    if (!shiftOldestItem(steps, networkFailures, consoleIssues)) {
-      break;
-    }
+  while (
+    (steps.length + networkFailures.length + consoleIssues.length > MAX_SESSION_ITEMS ||
+      estimatePayloadBytes(steps, networkFailures, consoleIssues) > MAX_SESSION_BYTES) &&
+    shiftOldestItem(steps, networkFailures, consoleIssues)
+  ) {
     dropped += 1;
   }
 
-  let candidate: CaptureSession = {
+  if (dropped === 0) {
+    return session;
+  }
+
+  return {
     ...session,
     steps,
     networkFailures,
     consoleIssues,
-  };
-
-  while (estimatePayloadBytes(candidate) > MAX_SESSION_BYTES) {
-    if (!shiftOldestItem(steps, networkFailures, consoleIssues)) {
-      break;
-    }
-    dropped += 1;
-    candidate = {
-      ...candidate,
-      steps: [...steps],
-      networkFailures: [...networkFailures],
-      consoleIssues: [...consoleIssues],
-    };
-  }
-
-  if (dropped === 0) {
-    return candidate;
-  }
-
-  return {
-    ...candidate,
     health: {
-      ...candidate.health,
-      eventsDropped: candidate.health.eventsDropped + dropped,
-      quotaEvictions: candidate.health.quotaEvictions + 1,
+      ...session.health,
+      eventsDropped: session.health.eventsDropped + dropped,
+      quotaEvictions: session.health.quotaEvictions + 1,
     },
   };
 }

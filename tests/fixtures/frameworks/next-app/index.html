@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Next.js Framework Fixture</title>
+  </head>
+  <body>
+    <div id="__next">
+      <button id="target-btn" data-testid="btn-framework-next" type="button">Place Order</button>
+    </div>
+    <script>
+      window.next = { version: "15.2.0" };
+      window.__NEXT_DATA__ = {
+        page: "/checkout/[orderId]",
+        buildId: "fixture-dev",
+        query: { orderId: "42", secretToken: "SENTINEL_NEXT_SECRET_555" },
+      };
+      const btn = document.getElementById("target-btn");
+      function CheckoutActionButton() {}
+      function OrderCheckoutPage() {}
+      btn["__reactFiber$next"] = {
+        type: "button",
+        return: {
+          type: CheckoutActionButton,
+          memoizedProps: { orderId: "42", secretToken: "SENTINEL_NEXT_SECRET_555" },
+          return: {
+            type: OrderCheckoutPage,
+            memoizedProps: { currency: "USD" },
+            return: null,
+          },
+        },
+      };
+    </script>
+  </body>
+</html>

@@ -6,13 +6,13 @@
     <title>Privacy Policy — BugContext AI</title>
     <meta
       name="description"
-      content="BugContext AI processes all captured bug context locally inside your browser with zero outbound network requests, zero telemetry, and minimal activeTab permissions."
+      content="BugContext AI (v1.1.0) processes all bug context, screenshot annotations, and framework probes locally inside your browser with zero outbound network requests, zero telemetry, and minimal activeTab permissions."
     />
     <link rel="canonical" href="https://bugcontext.dev/privacy" />
     <meta property="og:title" content="Privacy Policy — BugContext AI" />
     <meta
       property="og:description"
-      content="BugContext AI processes all captured bug context locally inside your browser with zero outbound network requests, zero telemetry, and minimal activeTab permissions."
+      content="BugContext AI (v1.1.0) processes all bug context, screenshot annotations, and framework probes locally inside your browser with zero outbound network requests, zero telemetry, and minimal activeTab permissions."
     />
     <link rel="stylesheet" href="../styles.css" />
   </head>
@@ -29,26 +29,57 @@
         </nav>
       </header>
       <main>
-        <h1>Privacy Policy</h1>
+        <h1>Privacy Policy (v1.1.0)</h1>
         <section class="card">
-          <h2>100% Local-Only Processing</h2>
+          <h2>Single Purpose</h2>
           <p>
-            BugContext AI executes entirely inside your browser. The extension never opens outbound
-            network requests, includes zero analytics or telemetry SDKs, and loads zero remote code.
+            BugContext AI has one single purpose: to help developers capture, redact, and format
+            browser bug context (semantic DOM reproduction steps, failed 4xx/5xx network summaries,
+            deduplicated console errors and unhandled promise rejections, read-only framework
+            component/state key hints, and locally annotated screenshots) strictly inside their own
+            browser for 1-click clipboard copy or offline <code>.zip</code> / Playwright
+            <code>.spec.ts</code> export.
           </p>
         </section>
         <section class="card">
-          <h2>Storage Boundaries</h2>
+          <h2>100% Local-Only Processing &amp; Zero Telemetry</h2>
+          <p>
+            BugContext AI executes entirely inside your browser. The extension never opens outbound
+            network requests, includes zero analytics or telemetry SDKs, displays zero ads, and
+            loads zero remote code. Extension pages enforce a strict Content Security Policy (<code
+              >script-src 'self'; object-src 'none'; connect-src 'self' data: blob:; img-src 'self'
+              data: blob:; default-src 'self'</code
+            >).
+          </p>
+          <p>
+            <strong>Data Collection Declaration:</strong> BugContext AI does not collect, transmit,
+            store remotely, or sell any user data (including personally identifiable information,
+            authentication credentials, financial data, browsing history, user activity, or website
+            content).
+          </p>
+        </section>
+        <section class="card">
+          <h2>Storage Boundaries &amp; Burned-In Redaction</h2>
           <ul>
             <li>
-              <strong><code>chrome.storage.session</code> (RAM-only):</strong> Holds active tab
-              repro steps, redacted network failures, deduplicated console issues, and screenshots
-              in memory only for the lifetime of the browser session.
+              <strong><code>chrome.storage.session</code> (RAM-only):</strong> Stores active capture
+              sessions (repro steps, redacted failure summaries, framework/state key hints, and
+              in-memory screenshot and annotation buffers) exclusively in RAM-only
+              <code>chrome.storage.session</code> (<code>TRUSTED_CONTEXTS</code>), which is
+              automatically cleared when the session ends or the browser closes.
             </li>
             <li>
-              <strong><code>chrome.storage.local</code> (Settings only):</strong> Stores only your
-              preferences (theme, step limit, token budget, email masking, screenshot toggle,
-              onboarding state). Never stores captured URLs, payloads, or screenshots.
+              <strong><code>chrome.storage.local</code> (Settings only):</strong> Stores user
+              preferences only (theme, step limit, token budget, email masking, screenshot default,
+              clear-after-export, onboarding dismissal, and opt-in Playwright/framework toggles) —
+              never captured URLs, network payloads, console logs, or screenshots.
+            </li>
+            <li>
+              <strong>Burned-In Image Redaction (v1.1.0):</strong> Any blur/pixelate redaction
+              regions drawn in the Side Panel annotator are permanently flattened into the exported
+              image pixels using the standard <code>OffscreenCanvas</code> Web API (solid opaque
+              fill for regions smaller than 24 px; 12 px or larger mosaic blocks otherwise), and the
+              unredacted base screenshot is dropped from RAM after export or session clear.
             </li>
           </ul>
         </section>
@@ -56,20 +87,41 @@
           <h2>Permission Justifications</h2>
           <ul>
             <li>
-              <code>activeTab</code>: Grants temporary access only to the active tab when you click
-              the toolbar icon or press <code>Alt+Shift+B</code> / <code>Alt+Shift+S</code>.
+              <strong><code>activeTab</code>:</strong> Grants temporary, user-invoked access solely
+              to the currently active browser tab when you click the BugContext AI toolbar icon or
+              press <code>Alt+Shift+B</code> (to start recording) or <code>Alt+Shift+S</code> (to
+              capture a visible-tab screenshot). BugContext AI never accesses background tabs,
+              browsing history, or sites you have not explicitly armed.
             </li>
             <li>
-              <code>scripting</code>: Injects local capture scripts into the armed tab without
-              requesting broad host permissions.
+              <strong><code>scripting</code>:</strong> Injects the extension's packaged,
+              self-contained local scripts into the user-armed active tab on demand:
+              <code>capture-main.js</code> (MAIN-world hook that captures 4xx/5xx
+              <code>fetch</code>/<code>XHR</code> failures, console errors, and unhandled promise
+              rejections with at-source secret redaction), <code>capture-isolated.js</code>
+              (ISOLATED-world semantic DOM step recorder and element picker overlay), and
+              <code>framework-probe.js</code> (v1.1.0 read-only MAIN-world probe injected only on
+              element pick when enabled to inspect React, Next.js, or Vue component chains and state
+              key names only — never prop or state values). No remote scripts are ever downloaded or
+              executed.
             </li>
             <li>
-              <code>sidePanel</code>: Displays the live bug-context Side Panel beside the active
-              tab.
+              <strong><code>sidePanel</code>:</strong> Displays the BugContext AI Side Panel beside
+              the active tab so you can view live local capture counters, inspect redacted
+              network/console/rejection entries, annotate screenshots locally, preview the
+              token-budgeted Markdown prompt, and export locally.
             </li>
             <li>
-              <code>storage</code>: Saves user settings in <code>storage.local</code> and ephemeral
-              capture sessions in RAM-only <code>storage.session</code>.
+              <strong><code>storage</code>:</strong> Saves user settings in
+              <code>storage.local</code> and ephemeral capture sessions (including RAM-only
+              annotator and framework context buffers) in <code>storage.session</code>.
+            </li>
+            <li>
+              <strong>Empty <code>host_permissions</code> (<code>[]</code>):</strong> BugContext AI
+              never requests <code>&lt;all_urls&gt;</code>, <code>debugger</code>,
+              <code>identity</code>, <code>downloads</code>, <code>tabs</code>,
+              <code>webRequest</code>, <code>webNavigation</code>, <code>clipboardRead</code>,
+              <code>offscreen</code>, or <code>cookies</code>.
             </li>
           </ul>
         </section>

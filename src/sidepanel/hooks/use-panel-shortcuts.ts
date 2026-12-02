@@ -5,6 +5,7 @@ export interface PanelShortcutsOptions {
   readonly onCopyPrompt: () => void;
   readonly onExportZip: () => void;
   readonly onTogglePick: () => void;
+  readonly onToggleAnnotate?: (() => void) | undefined;
   readonly onOpenShortcuts: () => void;
   readonly onEscape: () => void;
 }
@@ -50,6 +51,12 @@ export function usePanelShortcuts(opts: PanelShortcutsOptions): void {
       if (event.altKey && event.key.toLowerCase() === "p") {
         event.preventDefault();
         current.onTogglePick();
+        return;
+      }
+
+      if (event.altKey && event.key.toLowerCase() === "a") {
+        event.preventDefault();
+        current.onToggleAnnotate?.();
         return;
       }
 

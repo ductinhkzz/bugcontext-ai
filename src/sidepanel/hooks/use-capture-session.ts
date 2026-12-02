@@ -1,14 +1,17 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { annotateScreenshot } from "@/adapters/screenshot-annotator";
+import { createAnnotationStorageAdapter } from "@/adapters/annotation-storage";
+import { annotateScreenshot, prepareScreenshotBase } from "@/adapters/screenshot-annotator";
 import {
   createSessionStorageReader,
   pendingCaptureStorageKey,
   pickerStateStorageKey,
+  readPickerState,
   sessionStorageKey,
   tabErrorStorageKey,
   type PickerStateNotice,
 } from "@/adapters/storage-session-reader";
 import type {
+  AnnotatedScreenshot,
   BgResponse,
   CaptureErrorCode,
   CaptureSession,
@@ -28,6 +31,7 @@ export interface UseCaptureSessionResult {
   readonly startPicker: () => Promise<void>;
   readonly cancelPicker: () => Promise<void>;
   readonly captureScreenshot: () => Promise<{ ok: boolean; errorCode?: string }>;
+  readonly saveFlattenedScreenshot: (screenshot: AnnotatedScreenshot) => Promise<void>;
   readonly clearTabError: () => Promise<void>;
   readonly stopSession: () => Promise<void>;
   readonly scheduleClearWithUndo: (onClearTriggered: () => void) => void;
@@ -62,6 +66,7 @@ function sendPanelMessage(msg: PanelToBgMessage): Promise<BgResponse> {
 
 export function useCaptureSession(): UseCaptureSessionResult {
   const storage = useMemo(() => createSessionStorageReader(), []);
+  const annotationStorage = useMemo(() => createAnnotationStorageAdapter(), []);
   const [activeTabId, setActiveTabId] = useState<number | undefined>(undefined);
   const [session, setSession] = useState<CaptureSession | null>(null);
   const [restrictedReason, setRestrictedReason] = useState(false);
@@ -78,11 +83,26 @@ export function useCaptureSession(): UseCaptureSessionResult {
     activeTabIdRef.current = activeTabId;
   }, [activeTabId]);
 
+  const persistScreenshotBase = useCallback(
+    async (tabId: number, rawCapture: RawCaptureResult, capturedAt: number): Promise<void> => {
+      const sessRes = await storage.getSession(tabId);
+      const sessionId = sessRes.ok ? sessRes.value?.sessionId : undefined;
+      if (!sessionId) return;
+      await annotationStorage.clearTabAnnotations(tabId);
+      const baseRes = await prepareScreenshotBase(rawCapture, sessionId, capturedAt);
+      if (baseRes.ok) {
+        await annotationStorage.saveScreenshotBase(tabId, baseRes.value);
+      }
+    },
+    [annotationStorage, storage],
+  );
+
   const processPendingCapture = useCallback(
     async (tabId: number, rawCapture: RawCaptureResult): Promise<void> => {
       await chrome.storage.session.remove(pendingCaptureStorageKey(tabId));
       const annotated = await annotateScreenshot(rawCapture);
       if (!annotated.ok) return;
+      await persistScreenshotBase(tabId, rawCapture, annotated.value.capturedAt);
       await sendPanelMessage({
         type: "SAVE_SCREENSHOT",
         tabId,
@@ -90,7 +110,7 @@ export function useCaptureSession(): UseCaptureSessionResult {
       });
       setSession((prev) => (prev ? { ...prev, screenshot: annotated.value } : prev));
     },
-    [],
+    [persistScreenshotBase],
   );
 
   const loadForTab = useCallback(
@@ -99,7 +119,7 @@ export function useCaptureSession(): UseCaptureSessionResult {
       const [sessRes, tabErr, pickerState, pendingData] = await Promise.all([
         storage.getSession(tabId),
         storage.getTabError(tabId),
-        storage.getPickerState(tabId),
+        readPickerState(tabId),
         chrome.storage.session.get(pendingKey),
       ]);
       setRestrictedReason(tabErr?.code === "RESTRICTED_PAGE");
@@ -242,6 +262,8 @@ export function useCaptureSession(): UseCaptureSessionResult {
         return { ok: false, errorCode: annotated.error.code };
       }
 
+      await persistScreenshotBase(activeTabId, rawRes.capture, annotated.value.capturedAt);
+
       await sendPanelMessage({
         type: "SAVE_SCREENSHOT",
         tabId: activeTabId,
@@ -253,7 +275,20 @@ export function useCaptureSession(): UseCaptureSessionResult {
     } finally {
       setIsCapturing(false);
     }
-  }, [activeTabId]);
+  }, [activeTabId, persistScreenshotBase]);
+
+  const saveFlattenedScreenshot = useCallback(
+    async (screenshot: AnnotatedScreenshot): Promise<void> => {
+      if (activeTabId === undefined) return;
+      await sendPanelMessage({
+        type: "SAVE_SCREENSHOT",
+        tabId: activeTabId,
+        screenshot,
+      });
+      setSession((prev) => (prev ? { ...prev, screenshot } : prev));
+    },
+    [activeTabId],
+  );
 
   const clearTabError = useCallback(async (): Promise<void> => {
     if (activeTabId === undefined) return;
@@ -320,6 +355,7 @@ export function useCaptureSession(): UseCaptureSessionResult {
     startPicker,
     cancelPicker,
     captureScreenshot,
+    saveFlattenedScreenshot,
     clearTabError,
     stopSession,
     scheduleClearWithUndo,

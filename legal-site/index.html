@@ -6,7 +6,7 @@
     <title>BugContext AI — Local-First Bug Context for Cursor &amp; Claude</title>
     <meta
       name="description"
-      content="100% local-first Chrome extension capturing semantic DOM repro steps, redacted 4xx/5xx failures, deduplicated console errors, and annotated screenshots for Cursor and Claude."
+      content="100% local-first Chrome extension (v1.1.0) capturing semantic DOM repro steps, redacted 4xx/5xx failures, deduplicated console errors and promise rejections, framework state keys, and annotated screenshots with burned-in redaction."
     />
     <link rel="canonical" href="https://bugcontext.dev/" />
     <meta
@@ -15,7 +15,7 @@
     />
     <meta
       property="og:description"
-      content="100% local-first Chrome extension capturing semantic DOM repro steps, redacted 4xx/5xx failures, deduplicated console errors, and annotated screenshots for Cursor and Claude."
+      content="100% local-first Chrome extension (v1.1.0) capturing semantic DOM repro steps, redacted 4xx/5xx failures, deduplicated console errors and promise rejections, framework state keys, and annotated screenshots with burned-in redaction."
     />
     <link rel="stylesheet" href="./styles.css" />
   </head>
@@ -33,10 +33,32 @@
       <main>
         <h1>Bug context for Cursor &amp; Claude. 100% local.</h1>
         <p>
-          BugContext AI captures semantic DOM repro steps, redacted 4xx/5xx network failures,
-          deduplicated console errors, and element-highlighted screenshots without accounts,
-          servers, or <code>&lt;all_urls&gt;</code> host permissions.
+          BugContext AI (v1.1.0) captures semantic DOM repro steps, redacted 4xx/5xx network
+          failures, deduplicated console errors and unhandled promise rejections, on-demand
+          framework component and state key hints, and annotated screenshots with permanent
+          burned-in pixel redaction — without accounts, servers, <code>chrome.debugger</code>, or
+          <code>&lt;all_urls&gt;</code> host permissions.
         </p>
+        <section class="card">
+          <h2>What Ships Locally in v1.1.0</h2>
+          <ul>
+            <li>
+              <strong>Interactive Screenshot Annotator:</strong> Draw freehand notes, rectangle
+              highlights, numbered step badges, and permanent burned-in redaction regions directly
+              in the Side Panel using the standard <code>OffscreenCanvas</code> API.
+            </li>
+            <li>
+              <strong>On-Demand Framework Probe:</strong> Optionally reads React, Next.js, or Vue
+              component chains and state key names only (never prop or state values) when you pick
+              an element.
+            </li>
+            <li>
+              <strong>1-Click Copy, Offline .zip &amp; Playwright Export:</strong> Copy a
+              token-budgeted Markdown prompt, export an offline <code>.zip</code> bundle, or copy an
+              opt-in Playwright <code>.spec.ts</code> test with placeholder inputs.
+            </li>
+          </ul>
+        </section>
       </main>
       <footer>
         <a href="./about/index.html">About</a>

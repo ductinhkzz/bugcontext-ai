@@ -1,10 +1,10 @@
 import { describe, expect, test } from "bun:test";
-import { BugBundleSchema } from "@/contracts";
+import { BugBundleSchema, BUNDLE_SCHEMA_VERSION, EXTENSION_VERSION } from "@/contracts";
 import { buildBugBundle, formatZipFilename } from "@/domain/bundle-builder";
 import { createEmptySession } from "@/domain/session-reducer";
 
 describe("bundleBuilder", () => {
-  test("produces schemaVersion 1 BugBundle valid against BugBundleSchema", () => {
+  test("produces schemaVersion 1.1 BugBundle valid against BugBundleSchema", () => {
     const session = createEmptySession({
       sessionId: "sess-1",
       tabId: 7,
@@ -24,12 +24,26 @@ describe("bundleBuilder", () => {
       },
     });
     session.health.redactionsByClass = { jwt: 2, cookie: 1 };
+    session.screenshot = {
+      pngDataUrl: "data:image/png;base64,QUJD",
+      mimeType: "image/png",
+      width: 1024,
+      height: 768,
+      dpr: 1,
+      capturedAt: 1001,
+    };
 
-    const bundle = buildBugBundle(session, "1.0.0");
+    const bundle = buildBugBundle(session);
     const parsed = BugBundleSchema.safeParse(bundle);
     expect(parsed.success).toBe(true);
-    expect(bundle.schemaVersion).toBe(1);
+    expect(bundle.schemaVersion).toBe(BUNDLE_SCHEMA_VERSION);
+    expect(bundle.generator.version).toBe(EXTENSION_VERSION);
     expect(bundle.redaction.totals).toBe(3);
+    expect(bundle.session.screenshot).toBeDefined();
+
+    const omitted = buildBugBundle(session, { omitScreenshot: true });
+    expect(omitted.session.screenshot).toBeUndefined();
+    expect(BugBundleSchema.safeParse(omitted).success).toBe(true);
   });
 
   test("formats deterministic zip filename", () => {

@@ -13,5 +13,14 @@
     "browser": true,
     "node": true
   },
-  "ignorePatterns": ["node_modules/**", "dist/**", "test-results/**", "playwright-report/**"]
+  "ignorePatterns": [
+    "node_modules/**",
+    "dist/**",
+    "test-results/**",
+    "playwright-report/**",
+    "tests/fixtures/frameworks/**/node_modules/**",
+    "tests/fixtures/frameworks/**/dist/**",
+    "tests/spikes/fixtures/**/node_modules/**",
+    "**/.next/**"
+  ]
 }

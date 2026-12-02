@@ -63,26 +63,30 @@ const REDACTION_CLASSES = mkSet(
   "auth_header,cookie,jwt,bearer,basic_auth,aws_key,github_token,stripe_key,ai_api_key,slack_token,google_api_key,private_key,card_number,secret_field,email",
 );
 const CAPTURE_ERROR_CODES = mkSet(
-  "RESTRICTED_PAGE,INJECTION_FAILED,CROSS_ORIGIN_REVOKED,CAPTURE_GRANT_LOST,CAPTURE_FAILED,QUOTA_EXCEEDED,INVALID_BRIDGE_MESSAGE,BRIDGE_RATE_LIMITED,HOOK_RUNTIME_ERROR,CLIPBOARD_REJECTED,EXPORT_FAILED,STORAGE_CORRUPT,NO_ACTIVE_TAB",
+  "RESTRICTED_PAGE,INJECTION_FAILED,CROSS_ORIGIN_REVOKED,CAPTURE_GRANT_LOST,CAPTURE_FAILED,QUOTA_EXCEEDED,INVALID_BRIDGE_MESSAGE,BRIDGE_RATE_LIMITED,HOOK_RUNTIME_ERROR,CLIPBOARD_REJECTED,EXPORT_FAILED,STORAGE_CORRUPT,NO_ACTIVE_TAB,ANNOTATION_UNAVAILABLE,ANNOTATION_FLATTEN_FAILED,PROBE_FAILED,SPEC_GENERATION_FAILED",
 );
 
-function isPlainObject(v: unknown): v is Record<string, unknown> {
+export function isPlainObject(v: unknown): v is Record<string, unknown> {
   return typeof v === "object" && v !== null && !Array.isArray(v);
 }
 
-function isIntInRange(v: unknown, min: number, max = Number.MAX_SAFE_INTEGER): v is number {
+export function isIntInRange(v: unknown, min: number, max = Number.MAX_SAFE_INTEGER): v is number {
   return typeof v === "number" && Number.isInteger(v) && v >= min && v <= max;
 }
 
+function isFiniteNum(v: unknown): v is number {
+  return typeof v === "number" && Number.isFinite(v);
+}
+
 function isFiniteNonNeg(v: unknown): v is number {
-  return typeof v === "number" && Number.isFinite(v) && v >= 0;
+  return isFiniteNum(v) && v >= 0;
 }
 
 function isFinitePos(v: unknown): v is number {
-  return typeof v === "number" && Number.isFinite(v) && v > 0;
+  return isFiniteNum(v) && v > 0;
 }
 
-function isStrLen(v: unknown, min: number, max: number): v is string {
+export function isStrLen(v: unknown, min: number, max: number): v is string {
   return typeof v === "string" && v.length >= min && v.length <= max;
 }
 
@@ -90,7 +94,7 @@ function inSet(v: unknown, set: Set<string>): v is string {
   return typeof v === "string" && set.has(v);
 }
 
-function optStr(v: unknown, max: number): string | undefined | null {
+export function optStr(v: unknown, max: number): string | undefined | null {
   if (v === undefined) return undefined;
   return isStrLen(v, 0, max) ? v : null;
 }
@@ -99,11 +103,11 @@ export function isRedactionClass(v: unknown): v is RedactionClass {
   return typeof v === "string" && REDACTION_CLASSES.has(v);
 }
 
-function isCaptureErrorCode(v: unknown): v is CaptureErrorCode {
+export function isCaptureErrorCode(v: unknown): v is CaptureErrorCode {
   return typeof v === "string" && CAPTURE_ERROR_CODES.has(v);
 }
 
-function parseStringArray(
+export function parseStringArray(
   v: unknown,
   maxItems: number,
   minLen: number,
@@ -121,7 +125,16 @@ function parseRecord<T>(
   const out: Record<string, T> = {};
   for (const [k, val] of Object.entries(v)) {
     if (!checkKey(k) || !checkVal(val)) return null;
-    out[k] = val;
+    if (k === "__proto__") {
+      Object.defineProperty(out, k, {
+        value: val,
+        enumerable: true,
+        configurable: true,
+        writable: true,
+      });
+    } else {
+      out[k] = val;
+    }
   }
   return out;
 }
@@ -149,12 +162,10 @@ function parseStringRecord(v: unknown, maxValLen: number): Record<string, string
 }
 
 function parseBoundingRect(v: unknown): BoundingRect | null {
-  if (!isPlainObject(v)) return null;
   if (
-    typeof v["x"] !== "number" ||
-    !Number.isFinite(v["x"]) ||
-    typeof v["y"] !== "number" ||
-    !Number.isFinite(v["y"]) ||
+    !isPlainObject(v) ||
+    !isFiniteNum(v["x"]) ||
+    !isFiniteNum(v["y"]) ||
     !isFiniteNonNeg(v["width"]) ||
     !isFiniteNonNeg(v["height"])
   ) {
@@ -215,29 +226,42 @@ function parseReproStepBase(
 
 function parseNetworkFailure(v: unknown): NetworkFailure | null {
   if (!isPlainObject(v)) return null;
+  const {
+    id,
+    at,
+    source,
+    method,
+    url,
+    status,
+    durationMs,
+    kind,
+    statusText: rawStatusText,
+    requestHeaderNames: rawReqHeaders,
+    requestBody: rawReqBody,
+    responseBody: rawResBody,
+    correlation: rawCorr,
+    bodyOmitted,
+    redactions: rawRedactions,
+  } = v;
   if (
-    !isStrLen(v["id"], 1, 64) ||
-    !isIntInRange(v["at"], 0) ||
-    !inSet(v["source"], NET_SOURCES) ||
-    !isStrLen(v["method"], 1, 16) ||
-    !isStrLen(v["url"], 1, 2048) ||
-    !isIntInRange(v["status"], 0, 599) ||
-    !isFiniteNonNeg(v["durationMs"]) ||
-    !inSet(v["kind"], NET_KINDS)
+    !isStrLen(id, 1, 64) ||
+    !isIntInRange(at, 0) ||
+    !inSet(source, NET_SOURCES) ||
+    !isStrLen(method, 1, 16) ||
+    !isStrLen(url, 1, 2048) ||
+    !isIntInRange(status, 0, 599) ||
+    !isFiniteNonNeg(durationMs) ||
+    !inSet(kind, NET_KINDS)
   ) {
     return null;
   }
-  const statusText = optStr(v["statusText"], 128);
+  const statusText = optStr(rawStatusText, 128);
   const requestHeaderNames =
-    v["requestHeaderNames"] === undefined
-      ? []
-      : parseStringArray(v["requestHeaderNames"], 32, 0, 64);
-  const requestBody = optStr(v["requestBody"], 2048);
-  const responseBody = optStr(v["responseBody"], 4096);
-  const correlation =
-    v["correlation"] === undefined ? {} : parseStringRecord(v["correlation"], 256);
-  const bodyOmitted = v["bodyOmitted"];
-  const redactions = nonNegIntOrZero(v["redactions"]);
+    rawReqHeaders === undefined ? [] : parseStringArray(rawReqHeaders, 32, 0, 64);
+  const requestBody = optStr(rawReqBody, 2048);
+  const responseBody = optStr(rawResBody, 4096);
+  const correlation = rawCorr === undefined ? {} : parseStringRecord(rawCorr, 256);
+  const redactions = nonNegIntOrZero(rawRedactions);
   if (
     statusText === null ||
     !requestHeaderNames ||
@@ -251,15 +275,15 @@ function parseNetworkFailure(v: unknown): NetworkFailure | null {
   }
 
   return {
-    id: v["id"],
-    at: v["at"],
-    source: v["source"] as NetworkFailure["source"],
-    method: v["method"],
-    url: v["url"],
-    status: v["status"],
+    id,
+    at,
+    source: source as NetworkFailure["source"],
+    method,
+    url,
+    status,
     ...(statusText !== undefined ? { statusText } : {}),
-    durationMs: v["durationMs"],
-    kind: v["kind"] as NetworkFailure["kind"],
+    durationMs,
+    kind: kind as NetworkFailure["kind"],
     requestHeaderNames,
     ...(requestBody !== undefined ? { requestBody } : {}),
     ...(responseBody !== undefined ? { responseBody } : {}),
@@ -268,6 +292,27 @@ function parseNetworkFailure(v: unknown): NetworkFailure | null {
       ? { bodyOmitted: bodyOmitted as NonNullable<NetworkFailure["bodyOmitted"]> }
       : {}),
     redactions,
+  };
+}
+
+function parseRejectionMeta(
+  raw: unknown,
+  allowFingerprint: boolean,
+): { name: string; nonError: boolean; fingerprint?: string } | null {
+  if (
+    !isPlainObject(raw) ||
+    !isStrLen(raw["name"], 1, 64) ||
+    typeof raw["nonError"] !== "boolean" ||
+    (allowFingerprint && raw["fingerprint"] !== undefined && !isStrLen(raw["fingerprint"], 1, 256))
+  ) {
+    return null;
+  }
+  return {
+    name: raw["name"],
+    nonError: raw["nonError"],
+    ...(allowFingerprint && typeof raw["fingerprint"] === "string"
+      ? { fingerprint: raw["fingerprint"] }
+      : {}),
   };
 }
 
@@ -286,6 +331,9 @@ function parseConsoleIssue(v: unknown): ConsoleIssue | null {
   const topFrames = v["topFrames"] === undefined ? [] : parseStringArray(v["topFrames"], 5, 0, 300);
   const redactions = nonNegIntOrZero(v["redactions"]);
   if (!topFrames || redactions === null) return null;
+  const rejection =
+    v["rejection"] === undefined ? undefined : parseRejectionMeta(v["rejection"], false);
+  if (rejection === null) return null;
   return {
     fingerprint: v["fingerprint"],
     level: v["level"] as ConsoleIssueLevel,
@@ -295,6 +343,7 @@ function parseConsoleIssue(v: unknown): ConsoleIssue | null {
     firstAt: v["firstAt"],
     lastAt: v["lastAt"],
     redactions,
+    ...(rejection ? { rejection } : {}),
   };
 }
 
@@ -312,12 +361,16 @@ function parseRawConsoleEvent(v: unknown): RawConsoleEvent | null {
   const redactionsByClass =
     v["redactionsByClass"] === undefined ? {} : parseNonNegIntRecord(v["redactionsByClass"]);
   if (!stackFrames || !redactionsByClass) return null;
+  const rejection =
+    v["rejection"] === undefined ? undefined : parseRejectionMeta(v["rejection"], true);
+  if (rejection === null) return null;
   return {
     at: v["at"],
     level: v["level"] as ConsoleIssueLevel,
     message: v["message"],
     stackFrames,
     redactionsByClass,
+    ...(rejection ? { rejection } : {}),
   };
 }
 
@@ -354,32 +407,34 @@ function parseAnnotatedScreenshot(v: unknown): AnnotatedScreenshot | null {
 
 function parseEnvironment(v: unknown): Environment | null {
   if (!isPlainObject(v)) return null;
+  const { url, title, userAgent, dpr, locale, timezone, colorScheme, capturedAt, iframesCaptured } =
+    v;
   const viewport = parseViewport(v["viewport"]);
   if (
     !viewport ||
-    !isStrLen(v["url"], 1, 2048) ||
-    !isStrLen(v["title"], 0, 512) ||
-    !isStrLen(v["userAgent"], 0, 512) ||
-    !isFinitePos(v["dpr"]) ||
-    !isStrLen(v["locale"], 0, 32) ||
-    !isStrLen(v["timezone"], 0, 64) ||
-    !inSet(v["colorScheme"], COLOR_SCHEMES) ||
-    typeof v["capturedAt"] !== "string" ||
-    v["capturedAt"].length < 1 ||
-    v["iframesCaptured"] !== false
+    !isStrLen(url, 1, 2048) ||
+    !isStrLen(title, 0, 512) ||
+    !isStrLen(userAgent, 0, 512) ||
+    !isFinitePos(dpr) ||
+    !isStrLen(locale, 0, 32) ||
+    !isStrLen(timezone, 0, 64) ||
+    !inSet(colorScheme, COLOR_SCHEMES) ||
+    typeof capturedAt !== "string" ||
+    capturedAt.length < 1 ||
+    iframesCaptured !== false
   ) {
     return null;
   }
   return {
-    url: v["url"],
-    title: v["title"],
-    userAgent: v["userAgent"],
+    url,
+    title,
+    userAgent,
     viewport,
-    dpr: v["dpr"],
-    locale: v["locale"],
-    timezone: v["timezone"],
-    colorScheme: v["colorScheme"] as Environment["colorScheme"],
-    capturedAt: v["capturedAt"],
+    dpr,
+    locale,
+    timezone,
+    colorScheme: colorScheme as Environment["colorScheme"],
+    capturedAt,
     iframesCaptured: false,
   };
 }
@@ -411,22 +466,18 @@ function nonNegIntOrZero(v: unknown): number | null {
 
 function parseSessionHealth(v: unknown): SessionHealth | null {
   if (!isPlainObject(v)) return null;
-  const eventsCaptured = nonNegIntOrZero(v["eventsCaptured"]);
-  const eventsDropped = nonNegIntOrZero(v["eventsDropped"]);
-  const hookErrors = nonNegIntOrZero(v["hookErrors"]);
-  const invalidBridgeMessages = nonNegIntOrZero(v["invalidBridgeMessages"]);
-  const injectionFailures = nonNegIntOrZero(v["injectionFailures"]);
-  const quotaEvictions = nonNegIntOrZero(v["quotaEvictions"]);
-
-  if (
-    eventsCaptured === null ||
-    eventsDropped === null ||
-    hookErrors === null ||
-    invalidBridgeMessages === null ||
-    injectionFailures === null ||
-    quotaEvictions === null
-  ) {
-    return null;
+  const counts: number[] = [];
+  for (const k of [
+    "eventsCaptured",
+    "eventsDropped",
+    "hookErrors",
+    "invalidBridgeMessages",
+    "injectionFailures",
+    "quotaEvictions",
+  ]) {
+    const val = nonNegIntOrZero(v[k]);
+    if (val === null) return null;
+    counts.push(val);
   }
 
   const redactionsByClass =
@@ -438,45 +489,47 @@ function parseSessionHealth(v: unknown): SessionHealth | null {
   if (!recentErrors) return null;
 
   return {
-    eventsCaptured,
-    eventsDropped,
-    hookErrors,
-    invalidBridgeMessages,
-    injectionFailures,
-    quotaEvictions,
+    eventsCaptured: counts[0]!,
+    eventsDropped: counts[1]!,
+    hookErrors: counts[2]!,
+    invalidBridgeMessages: counts[3]!,
+    injectionFailures: counts[4]!,
+    quotaEvictions: counts[5]!,
     redactionsByClass,
     recentErrors,
   };
 }
 
 export function parseExtensionSettings(raw: unknown): RuntimeParseResult<ExtensionSettings> {
-  if (!isPlainObject(raw)) {
-    return fail("settings");
-  }
-  const schemaVersion = raw["schemaVersion"] === undefined ? 1 : raw["schemaVersion"];
-  const theme = raw["theme"] === undefined ? "system" : raw["theme"];
-  const stepLimit = raw["stepLimit"] === undefined ? 30 : raw["stepLimit"];
-  const tokenBudget = raw["tokenBudget"] === undefined ? 2000 : raw["tokenBudget"];
-  const maskEmails = raw["maskEmails"] === undefined ? true : raw["maskEmails"];
-  const includeScreenshotDefault =
-    raw["includeScreenshotDefault"] === undefined ? true : raw["includeScreenshotDefault"];
-  const clearAfterExport = raw["clearAfterExport"] === undefined ? false : raw["clearAfterExport"];
-  const onboardingDismissed =
-    raw["onboardingDismissed"] === undefined ? false : raw["onboardingDismissed"];
-
+  if (!isPlainObject(raw)) return fail("settings");
+  const schemaVersion = raw["schemaVersion"] ?? 1;
+  const theme = raw["theme"] ?? "system";
+  const stepLimit = raw["stepLimit"] ?? 30;
+  const tokenBudget = raw["tokenBudget"] ?? 2000;
   if (
     schemaVersion !== 1 ||
     !inSet(theme, THEME_PREFS) ||
     !isIntInRange(stepLimit, 10, 100) ||
-    !isIntInRange(tokenBudget, 500, 8000) ||
-    typeof maskEmails !== "boolean" ||
-    typeof includeScreenshotDefault !== "boolean" ||
-    typeof clearAfterExport !== "boolean" ||
-    typeof onboardingDismissed !== "boolean"
+    !isIntInRange(tokenBudget, 500, 8000)
   ) {
     return fail("settings");
   }
-
+  const maskEmails = raw["maskEmails"] ?? true;
+  const includeScreenshotDefault = raw["includeScreenshotDefault"] ?? true;
+  const clearAfterExport = raw["clearAfterExport"] ?? false;
+  const onboardingDismissed = raw["onboardingDismissed"] ?? false;
+  const enablePlaywrightExport = raw["enablePlaywrightExport"] ?? false;
+  const includeFrameworkContext = raw["includeFrameworkContext"] ?? true;
+  if (
+    typeof maskEmails !== "boolean" ||
+    typeof includeScreenshotDefault !== "boolean" ||
+    typeof clearAfterExport !== "boolean" ||
+    typeof onboardingDismissed !== "boolean" ||
+    typeof enablePlaywrightExport !== "boolean" ||
+    typeof includeFrameworkContext !== "boolean"
+  ) {
+    return fail("settings");
+  }
   return {
     ok: true,
     data: {
@@ -488,13 +541,16 @@ export function parseExtensionSettings(raw: unknown): RuntimeParseResult<Extensi
       includeScreenshotDefault,
       clearAfterExport,
       onboardingDismissed,
+      enablePlaywrightExport,
+      includeFrameworkContext,
     },
   };
 }
 
 export function parseCaptureSession(raw: unknown): RuntimeParseResult<CaptureSession> {
+  const errSession = (): RuntimeParseResult<CaptureSession> => fail("CaptureSession");
   if (!isPlainObject(raw)) {
-    return fail("CaptureSession");
+    return errSession();
   }
   const nextSeq = raw["nextSeq"] === undefined ? 1 : raw["nextSeq"];
   const env = parseEnvironment(raw["env"]);
@@ -508,39 +564,24 @@ export function parseCaptureSession(raw: unknown): RuntimeParseResult<CaptureSes
     !isIntInRange(nextSeq, 1) ||
     !env
   ) {
-    return fail("CaptureSession");
+    return errSession();
   }
 
-  let selectedElement: ElementRef | undefined;
-  if (raw["selectedElement"] !== undefined) {
-    const parsedEl = parseElementRef(raw["selectedElement"]);
-    if (!parsedEl) {
-      return fail("CaptureSession");
-    }
-    selectedElement = parsedEl;
-  }
+  const selectedElement =
+    raw["selectedElement"] === undefined ? undefined : parseElementRef(raw["selectedElement"]);
+  if (selectedElement === null) return errSession();
 
-  const steps = parseArray(raw["steps"], (s) => {
-    const parsed = parseReproStepBase(s, true);
-    return parsed && parsed.seq !== undefined ? (parsed as ReproStep) : null;
-  });
+  const steps = parseArray(raw["steps"], (s) => parseReproStepBase(s, true) as ReproStep | null);
   const networkFailures = parseArray(raw["networkFailures"], parseNetworkFailure);
   const consoleIssues = parseArray(raw["consoleIssues"], parseConsoleIssue);
-  if (!steps || !networkFailures || !consoleIssues) return fail("CaptureSession");
+  if (!steps || !networkFailures || !consoleIssues) return errSession();
 
-  let screenshot: AnnotatedScreenshot | undefined;
-  if (raw["screenshot"] !== undefined) {
-    const parsedShot = parseAnnotatedScreenshot(raw["screenshot"]);
-    if (!parsedShot) {
-      return fail("CaptureSession");
-    }
-    screenshot = parsedShot;
-  }
+  const screenshot =
+    raw["screenshot"] === undefined ? undefined : parseAnnotatedScreenshot(raw["screenshot"]);
+  if (screenshot === null) return errSession();
 
   const health = parseSessionHealth(raw["health"]);
-  if (!health) {
-    return fail("CaptureSession");
-  }
+  if (!health) return errSession();
 
   return {
     ok: true,
@@ -579,17 +620,7 @@ export function parseContentToBgMessage(raw: unknown): ContentToBgMessage | null
       }
       const steps = parseArray(
         raw["steps"],
-        (s) => {
-          const parsed = parseReproStepBase(s, false);
-          if (!parsed) return null;
-          return {
-            at: parsed.at,
-            kind: parsed.kind,
-            target: parsed.target,
-            ...(parsed.detail !== undefined ? { detail: parsed.detail } : {}),
-            repeatCount: parsed.repeatCount,
-          };
-        },
+        (s) => parseReproStepBase(s, false) as Omit<ReproStep, "seq"> | null,
         100,
       );
       const networkFailures = parseArray(raw["networkFailures"], parseNetworkFailure, 50);

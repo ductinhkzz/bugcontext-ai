@@ -26,6 +26,8 @@ export interface ExportZipInput {
   readonly bundleJson: string;
   readonly screenshotBlob?: Blob | undefined;
   readonly screenshotMimeType?: "image/png" | "image/webp" | undefined;
+  readonly playwrightSpec?: string | undefined;
+  readonly enablePlaywrightExport?: boolean | undefined;
   readonly filename: string;
   readonly triggerDownload?: ((blob: Blob, filename: string) => void) | undefined;
 }
@@ -164,6 +166,33 @@ export async function copyImageToClipboard(
   }
 }
 
+export async function copyTextToClipboard(
+  text: string,
+  clipboard: ClipboardLike | undefined = getDefaultClipboard(),
+): Promise<Result<void, BugContextError>> {
+  if (!clipboard) {
+    return err(
+      new BugContextError({
+        code: "CLIPBOARD_REJECTED",
+        context: "adapter",
+        message: "Clipboard API is unavailable in this context.",
+      }),
+    );
+  }
+  try {
+    await clipboard.writeText(text);
+    return ok(undefined);
+  } catch (error) {
+    return err(
+      new BugContextError({
+        code: "CLIPBOARD_REJECTED",
+        context: "adapter",
+        message: `Clipboard write failed: ${unknownToErrorMessage(error)}`,
+      }),
+    );
+  }
+}
+
 function defaultTriggerDownload(blob: Blob, filename: string): void {
   const objectUrl = URL.createObjectURL(blob);
   const anchor = document.createElement("a");
@@ -192,6 +221,10 @@ export async function exportBugZip(
       const ext = input.screenshotMimeType === "image/webp" ? "webp" : "png";
       const imgBytes = new Uint8Array(await input.screenshotBlob.arrayBuffer());
       entries[`annotated-screenshot.${ext}`] = imgBytes;
+    }
+
+    if (input.enablePlaywrightExport === true && input.playwrightSpec) {
+      entries["repro.spec.ts"] = strToU8(input.playwrightSpec);
     }
 
     const zipped = zipSync(entries, { level: 6 });

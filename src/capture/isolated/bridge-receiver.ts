@@ -1,4 +1,6 @@
 import type { MainBridgePayload } from "@/contracts";
+import { computeRejectionFingerprint } from "@/domain/dedupe";
+import { normalizeStack } from "@/domain/stack-normalize";
 import { validateMainBridgeEnvelope } from "./bridge-schema";
 
 export type BridgeRejectReason = "INVALID_BRIDGE_MESSAGE" | "BRIDGE_RATE_LIMITED";
@@ -82,6 +84,27 @@ export function createBridgeReceiver(opts: BridgeReceiverOptions): BridgeReceive
       }
 
       timestamps.push(now);
+      if (parsed.payload.type === "CONSOLE_EVENT" && parsed.payload.event.level === "rejection") {
+        const ev = parsed.payload.event;
+        const normalizedFrames = normalizeStack(ev.stackFrames, 6).slice(0, 5);
+        const rejName = ev.rejection?.name ?? "NonErrorRejection";
+        const fingerprint =
+          ev.rejection?.fingerprint ??
+          computeRejectionFingerprint(rejName, ev.message, normalizedFrames);
+        opts.onPayload({
+          type: "CONSOLE_EVENT",
+          event: {
+            ...ev,
+            stackFrames: normalizedFrames,
+            rejection: {
+              name: rejName,
+              nonError: ev.rejection?.nonError ?? false,
+              fingerprint,
+            },
+          },
+        });
+        return;
+      }
       opts.onPayload(parsed.payload);
     },
   };

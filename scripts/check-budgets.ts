@@ -1,6 +1,7 @@
-import { existsSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { gzipSync } from "node:zlib";
+import { ZIP_MAX_BYTES } from "./build-cws-zip";
 
 const REPO_ROOT = path.resolve(import.meta.dir, "..");
 const DIST_DIR = path.join(REPO_ROOT, "dist");
@@ -11,10 +12,12 @@ interface BudgetRule {
   readonly resolveGraph: () => string[];
 }
 
-const STATIC_FROM_RE = /\b(?:import|export)\s+[^"'()]*?\bfrom\s*["']([^"']+\.js)["']/g;
-const STATIC_SIDE_EFFECT_RE = /(?:^|[;\n])\s*import\s*["']([^"']+\.js)["']/g;
+const STATIC_FROM_RE =
+  /(?:^|[;\n}])\s*(?:import|export)\s*(?:\*\s*as\s+[\w$]+|\{[^}]*\}|[\w$]+(?:\s*,\s*(?:\{[^}]*\}|\*\s*as\s+[\w$]+))?)\s*from\s*["']([^"']+\.js)["']/g;
+const STATIC_SIDE_EFFECT_RE = /(?:^|[;\n}])\s*import\s*["']([^"']+\.js)["']/g;
+const LAZY_CHUNK_RE = /\/assets\/(annotator|playwright-spec)-[^/]+\.js$/;
 
-function extractStaticJsImports(source: string): string[] {
+export function extractStaticJsImports(source: string): string[] {
   const specs: string[] = [];
   for (const match of source.matchAll(STATIC_FROM_RE)) {
     const spec = match[1];
@@ -27,7 +30,7 @@ function extractStaticJsImports(source: string): string[] {
   return specs;
 }
 
-function collectStaticJsGraph(entryFiles: readonly string[]): string[] {
+export function collectStaticJsGraph(entryFiles: readonly string[]): string[] {
   const visited = new Set<string>();
   const queue = entryFiles.map((f) => path.resolve(f));
 
@@ -50,8 +53,8 @@ function collectStaticJsGraph(entryFiles: readonly string[]): string[] {
   return Array.from(visited);
 }
 
-function resolveSidepanelStartupEntries(): string[] {
-  const htmlPath = path.join(DIST_DIR, "sidepanel.html");
+export function resolveSidepanelStartupEntries(distDir = DIST_DIR): string[] {
+  const htmlPath = path.join(distDir, "sidepanel.html");
   if (!existsSync(htmlPath)) {
     return [];
   }
@@ -67,11 +70,21 @@ function resolveSidepanelStartupEntries(): string[] {
       const ref = match[1];
       if (!ref) continue;
       const rel = ref.replace(/^\/+/, "");
-      entryFiles.push(path.join(DIST_DIR, rel));
+      entryFiles.push(path.join(distDir, rel));
     }
   }
 
   return collectStaticJsGraph(entryFiles);
+}
+
+function findMatchingAssets(prefix: string, distDir = DIST_DIR): string[] {
+  const assetsDir = path.join(distDir, "assets");
+  if (!existsSync(assetsDir)) {
+    return [];
+  }
+  return readdirSync(assetsDir)
+    .filter((name) => name.startsWith(prefix) && name.endsWith(".js"))
+    .map((name) => path.join(assetsDir, name));
 }
 
 const RULES: readonly BudgetRule[] = [
@@ -86,6 +99,11 @@ const RULES: readonly BudgetRule[] = [
     resolveGraph: () => [path.join(DIST_DIR, "capture-isolated.js")],
   },
   {
+    label: "dist/framework-probe.js",
+    maxBytes: 6 * 1024,
+    resolveGraph: () => [path.join(DIST_DIR, "framework-probe.js")],
+  },
+  {
     label: "dist/background.js (startup graph)",
     maxBytes: 10 * 1024,
     resolveGraph: () => collectStaticJsGraph([path.join(DIST_DIR, "background.js")]),
@@ -93,47 +111,81 @@ const RULES: readonly BudgetRule[] = [
   {
     label: "dist/sidepanel.html (initial JS graph)",
     maxBytes: 120 * 1024,
-    resolveGraph: resolveSidepanelStartupEntries,
+    resolveGraph: () => resolveSidepanelStartupEntries(DIST_DIR),
+  },
+  {
+    label: "dist/assets/annotator-*.js (lazy chunk)",
+    maxBytes: 25 * 1024,
+    resolveGraph: () => findMatchingAssets("annotator-", DIST_DIR),
+  },
+  {
+    label: "dist/assets/playwright-spec-*.js (lazy chunk)",
+    maxBytes: 8 * 1024,
+    resolveGraph: () => findMatchingAssets("playwright-spec-", DIST_DIR),
   },
 ];
 
-let failed = false;
+function checkAllBudgets(): boolean {
+  let failed = false;
 
-for (const rule of RULES) {
-  const files = rule.resolveGraph().filter((f) => existsSync(f));
-  if (files.length === 0) {
-    console.error(`BUDGET MISSING: ${rule.label}`);
-    failed = true;
-    continue;
+  for (const rule of RULES) {
+    const files = rule.resolveGraph().filter((f) => existsSync(f));
+    if (files.length === 0) {
+      console.error(`BUDGET MISSING: ${rule.label}`);
+      failed = true;
+      continue;
+    }
+    let measured = 0;
+    for (const file of files) {
+      measured += gzipSync(readFileSync(file)).length;
+    }
+    const kb = (measured / 1024).toFixed(2);
+    const limitKb = (rule.maxBytes / 1024).toFixed(0);
+    const relFiles = files.map((f) => path.relative(DIST_DIR, f)).join(", ");
+    if (measured > rule.maxBytes) {
+      console.error(
+        `BUDGET EXCEEDED: ${rule.label} is ${kb} KB gzip (limit <= ${limitKb} KB) [${relFiles}]`,
+      );
+      failed = true;
+    } else {
+      console.log(
+        `BUDGET OK: ${rule.label} = ${kb} KB gzip (limit <= ${limitKb} KB) [${relFiles}]`,
+      );
+    }
   }
-  let measured = 0;
-  for (const file of files) {
-    measured += gzipSync(readFileSync(file)).length;
-  }
-  const kb = (measured / 1024).toFixed(2);
-  const limitKb = (rule.maxBytes / 1024).toFixed(0);
-  const relFiles = files.map((f) => path.relative(DIST_DIR, f)).join(", ");
-  if (measured > rule.maxBytes) {
+
+  const startupEntries = resolveSidepanelStartupEntries(DIST_DIR);
+  const leakedLazyChunks = startupEntries.filter((f) =>
+    LAZY_CHUNK_RE.test(f.split(path.sep).join("/")),
+  );
+  if (leakedLazyChunks.length > 0) {
+    const relLeaks = leakedLazyChunks.map((f) => path.relative(DIST_DIR, f)).join(", ");
     console.error(
-      `BUDGET EXCEEDED: ${rule.label} is ${kb} KB gzip (limit <= ${limitKb} KB) [${relFiles}]`,
+      `INITIAL GRAPH VIOLATION: lazy chunks reachable from sidepanel.html startup graph [${relLeaks}]`,
     );
     failed = true;
   } else {
-    console.log(`BUDGET OK: ${rule.label} = ${kb} KB gzip (limit <= ${limitKb} KB) [${relFiles}]`);
+    console.log("INITIAL GRAPH OK: annotator and playwright-spec chunks excluded from startup");
   }
+
+  const cwsZip = path.join(REPO_ROOT, "dist-cws.zip");
+  if (existsSync(cwsZip)) {
+    const size = statSync(cwsZip).size;
+    if (size > ZIP_MAX_BYTES) {
+      console.error(`BUDGET EXCEEDED: dist-cws.zip is ${size} bytes (limit <= ${ZIP_MAX_BYTES})`);
+      failed = true;
+    } else {
+      console.log(
+        `BUDGET OK: dist-cws.zip = ${(size / 1024).toFixed(2)} KB (limit <= ${ZIP_MAX_BYTES / 1024} KB)`,
+      );
+    }
+  }
+
+  return !failed;
 }
 
-const cwsZip = path.join(REPO_ROOT, "dist-cws.zip");
-if (existsSync(cwsZip)) {
-  const size = statSync(cwsZip).size;
-  if (size > 1024 * 1024) {
-    console.error(`BUDGET EXCEEDED: dist-cws.zip is ${size} bytes (limit <= 1 MB)`);
-    failed = true;
-  } else {
-    console.log(`BUDGET OK: dist-cws.zip = ${(size / 1024).toFixed(2)} KB (limit <= 1024 KB)`);
+if (import.meta.main) {
+  if (!checkAllBudgets()) {
+    process.exit(1);
   }
-}
-
-if (failed) {
-  process.exit(1);
 }

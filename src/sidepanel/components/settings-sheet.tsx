@@ -248,6 +248,64 @@ export function SettingsSheet({
           </div>
 
           <div className="flex min-h-[56px] items-center justify-between gap-2 border-t border-border-strong pt-2">
+            <div>
+              <p className="font-semibold">Include framework context</p>
+              <p id="desc-framework-context" className="text-[12px] text-text-muted">
+                Detect React, Vue, or Next.js component &amp; key names locally
+              </p>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              data-testid="switch-include-framework"
+              aria-checked={settings.includeFrameworkContext}
+              aria-label="Include framework context"
+              aria-describedby="desc-framework-context"
+              onClick={() =>
+                onUpdateSettings({
+                  includeFrameworkContext: !settings.includeFrameworkContext,
+                })
+              }
+              className={`flex h-[48px] min-w-[64px] items-center justify-center rounded-[10px] border border-border-strong px-3 font-semibold contrast-border ${
+                settings.includeFrameworkContext
+                  ? "bg-accent text-on-accent"
+                  : "bg-surface text-text"
+              }`}
+            >
+              {settings.includeFrameworkContext ? "On" : "Off"}
+            </button>
+          </div>
+
+          <div className="flex min-h-[56px] items-center justify-between gap-2 border-t border-border-strong pt-2">
+            <div>
+              <p className="font-semibold">Include repro.spec.ts in .zip</p>
+              <p id="desc-playwright-export" className="text-[12px] text-text-muted">
+                Enable Playwright test copy &amp; include repro.spec.ts in .zip
+              </p>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              data-testid="switch-enable-playwright"
+              aria-checked={settings.enablePlaywrightExport}
+              aria-label="Include repro.spec.ts in .zip"
+              aria-describedby="desc-playwright-export"
+              onClick={() =>
+                onUpdateSettings({
+                  enablePlaywrightExport: !settings.enablePlaywrightExport,
+                })
+              }
+              className={`flex h-[48px] min-w-[64px] items-center justify-center rounded-[10px] border border-border-strong px-3 font-semibold contrast-border ${
+                settings.enablePlaywrightExport
+                  ? "bg-accent text-on-accent"
+                  : "bg-surface text-text"
+              }`}
+            >
+              {settings.enablePlaywrightExport ? "On" : "Off"}
+            </button>
+          </div>
+
+          <div className="flex min-h-[56px] items-center justify-between gap-2 border-t border-border-strong pt-2">
             <button
               type="button"
               onClick={openChromeShortcuts}

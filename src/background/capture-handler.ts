@@ -36,8 +36,8 @@ export function createCaptureHandler(deps: CaptureHandlerDeps): CaptureHandler {
       await tabsApi.sendMessage(tabId, { type });
       return true;
     } catch (error) {
-      // Content script or picker may not be active; safe to proceed
-      console.debug(`[BugContext] ${type} skipped:`, unknownToErrorMessage(error));
+      // Content script may not be active on non-injected tabs before capture
+      console.debug("bc:ovl", error);
       return false;
     }
   };

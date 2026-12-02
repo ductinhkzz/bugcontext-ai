@@ -4,3 +4,7 @@ dist-cws/
 test-results/
 playwright-report/
 .DS_Store
+tests/fixtures/frameworks/**/node_modules/
+tests/fixtures/frameworks/**/dist/
+tests/spikes/fixtures/**/node_modules/
+**/.next/

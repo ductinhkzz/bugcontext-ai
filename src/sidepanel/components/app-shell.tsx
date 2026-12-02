@@ -1,17 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import {
-  copyImageToClipboard,
-  copyPromptToClipboard,
-  exportBugZip,
-  MULTI_MIME_CLIPBOARD,
-} from "@/adapters/clipboard-exporter";
-import { dataUrlToBlob } from "@/adapters/screenshot-annotator";
-import { buildBugBundle, formatZipFilename } from "@/domain/bundle-builder";
+import { MULTI_MIME_CLIPBOARD } from "@/adapters/clipboard-exporter";
+import type { AnnotationDoc, AnnotationRecord } from "@/contracts";
 import { compilePrompt } from "@/domain/prompt-compiler";
 import { countRedactionTotal } from "@/domain/redaction-counts";
-import { unknownToErrorMessage } from "@/contracts/constants";
 import { useCaptureSession } from "../hooks/use-capture-session";
+import { useExportActions } from "../hooks/use-export-actions";
 import { usePanelShortcuts } from "../hooks/use-panel-shortcuts";
+import { useSessionExtras } from "../hooks/use-session-extras";
 import { useSettings } from "../hooks/use-settings";
 import {
   deriveStatusStrip,
@@ -36,6 +31,7 @@ import { TrustBar } from "./trust-bar";
 export function AppShell() {
   const { settings, updateSettings } = useSettings();
   const {
+    activeTabId,
     session,
     restrictedReason,
     tabErrorCode,
@@ -45,12 +41,21 @@ export function AppShell() {
     startPicker,
     cancelPicker,
     captureScreenshot,
+    saveFlattenedScreenshot,
     clearTabError,
     stopSession,
     scheduleClearWithUndo,
     undoClear,
     clearImmediately,
   } = useCaptureSession();
+
+  const {
+    frameworkContext,
+    screenshotBase,
+    annotationRecord,
+    saveAnnotationRecord,
+    lockAfterRedactExport,
+  } = useSessionExtras(activeTabId, session?.sessionId);
 
   const [activeTab, setActiveTab] = useState<PanelTabId>("steps");
   const [includeScreenshot, setIncludeScreenshot] = useState(settings.includeScreenshotDefault);
@@ -63,6 +68,8 @@ export function AppShell() {
   const [multiMimeFallback, setMultiMimeFallback] = useState(!MULTI_MIME_CLIPBOARD);
   const [toast, setToast] = useState<ToastNotice | null>(null);
   const [liveAnnouncement, setLiveAnnouncement] = useState("");
+  const [isAnnotating, setIsAnnotating] = useState(false);
+  const [annotatorDegraded, setAnnotatorDegraded] = useState(false);
 
   const settingsTriggerRef = useRef<HTMLButtonElement | null>(null);
   const shortcutsTriggerRef = useRef<HTMLButtonElement | null>(null);
@@ -71,10 +78,21 @@ export function AppShell() {
   const lastCounterAnnounceAtRef = useRef(0);
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const latestDocRef = useRef<AnnotationDoc | null>(null);
 
   useEffect(() => {
     setIncludeScreenshot(settings.includeScreenshotDefault);
   }, [settings.includeScreenshotDefault]);
+
+  useEffect(() => {
+    latestDocRef.current = annotationRecord?.doc ?? null;
+  }, [annotationRecord]);
+
+  useEffect(() => {
+    setIsAnnotating(false);
+    setAnnotatorDegraded(false);
+    latestDocRef.current = null;
+  }, [activeTabId, session?.sessionId]);
 
   useEffect(() => {
     if (tabErrorCode === "CAPTURE_GRANT_LOST") {
@@ -114,9 +132,11 @@ export function AppShell() {
   }, [session, stepsCount, networkCount, consoleCount]);
 
   useEffect(() => {
+    const toastRef = toastTimerRef;
+    const copyRef = copyTimerRef;
     return () => {
-      if (toastTimerRef.current !== null) clearTimeout(toastTimerRef.current);
-      if (copyTimerRef.current !== null) clearTimeout(copyTimerRef.current);
+      if (toastRef.current !== null) clearTimeout(toastRef.current);
+      if (copyRef.current !== null) clearTimeout(copyRef.current);
     };
   }, []);
 
@@ -140,6 +160,11 @@ export function AppShell() {
     [],
   );
 
+  const activeFramework = settings.includeFrameworkContext
+    ? (frameworkContext ?? undefined)
+    : undefined;
+  const activeAnnotations = annotationRecord?.doc;
+
   const promptDoc = useMemo(() => {
     if (!session) return null;
     return compilePrompt(session, {
@@ -147,8 +172,18 @@ export function AppShell() {
       stepLimit: settings.stepLimit,
       maskEmails: settings.maskEmails,
       includeScreenshotNote: includeScreenshot,
+      framework: activeFramework,
+      annotations: activeAnnotations,
     });
-  }, [session, settings.tokenBudget, settings.stepLimit, settings.maskEmails, includeScreenshot]);
+  }, [
+    session,
+    settings.tokenBudget,
+    settings.stepLimit,
+    settings.maskEmails,
+    includeScreenshot,
+    activeFramework,
+    activeAnnotations,
+  ]);
 
   const redactionTotal = useMemo(() => {
     if (!session) return 0;
@@ -163,6 +198,7 @@ export function AppShell() {
         isArming,
         isPicking,
         isCapturing,
+        isAnnotating,
         quotaNoticeDismissed: quotaDismissed,
         transientNotice,
         promptDoc,
@@ -173,6 +209,7 @@ export function AppShell() {
       isArming,
       isPicking,
       isCapturing,
+      isAnnotating,
       quotaDismissed,
       transientNotice,
       promptDoc,
@@ -182,153 +219,86 @@ export function AppShell() {
   const hasData = hasCapturedData(session);
   const canInteractWithPage = Boolean(session && session.state === "ARMED" && !restrictedReason);
 
-  const handleCopyPrompt = useCallback(async (): Promise<void> => {
-    if (!session || !promptDoc || !hasData) {
-      setLiveAnnouncement("Nothing captured yet");
-      return;
-    }
+  const persistAnnotationDoc = useCallback(
+    async (doc: AnnotationDoc, flattenedHash: string | null): Promise<void> => {
+      if (!session) return;
+      const record: AnnotationRecord = {
+        sessionId: session.sessionId,
+        doc,
+        flattenedHash,
+        locked: annotationRecord?.locked ?? false,
+        updatedAt: Date.now(),
+      };
+      await saveAnnotationRecord(record);
+    },
+    [annotationRecord?.locked, saveAnnotationRecord, session],
+  );
 
-    let pngBlob: Blob | undefined;
-    if (includeScreenshot && session.screenshot && session.screenshot.mimeType === "image/png") {
-      try {
-        pngBlob = dataUrlToBlob(session.screenshot.pngDataUrl);
-      } catch (error) {
-        console.warn(
-          "[BugContext] Screenshot decode failed on Copy:",
-          unknownToErrorMessage(error),
-        );
-        showToast("Screenshot could not be decoded; copying prompt text only.", 3500);
-        pngBlob = undefined;
+  const handleAnnotatorDocChange = useCallback(
+    (doc: AnnotationDoc): void => {
+      latestDocRef.current = doc;
+      void persistAnnotationDoc(doc, null);
+    },
+    [persistAnnotationDoc],
+  );
+
+  const finishAnnotating = useCallback(
+    async (explicitDoc?: AnnotationDoc): Promise<void> => {
+      setIsAnnotating(false);
+      const targetDoc = explicitDoc ?? latestDocRef.current ?? annotationRecord?.doc;
+      if (!targetDoc || !session) return;
+      latestDocRef.current = targetDoc;
+
+      const { flattenWithSafety } = await import("@/adapters/annotation-flatten");
+      const res = await flattenWithSafety(screenshotBase, targetDoc);
+      if (res.ok) {
+        await saveFlattenedScreenshot(res.value.screenshot);
+        await persistAnnotationDoc(targetDoc, res.value.docHash);
+      } else {
+        await persistAnnotationDoc(targetDoc, null);
       }
-    }
+    },
+    [annotationRecord?.doc, persistAnnotationDoc, saveFlattenedScreenshot, screenshotBase, session],
+  );
 
-    const res = await copyPromptToClipboard({
-      markdown: promptDoc.markdown,
-      screenshotPngBlob: pngBlob,
-      multiMimeEnabled: !multiMimeFallback,
-    });
-
-    if (!res.ok) {
-      setTransientNotice({
-        code: "S8_COPY_REJECTED",
-        message: "Couldn't copy",
-      });
-      return;
-    }
-
-    if (pngBlob && res.value.mode === "text-only") {
-      setMultiMimeFallback(true);
-    }
-
-    setTransientNotice(null);
-    setCopyDone(true);
-    if (copyTimerRef.current !== null) clearTimeout(copyTimerRef.current);
-    copyTimerRef.current = setTimeout(() => {
-      copyTimerRef.current = null;
-      setCopyDone(false);
-    }, 2500);
-
-    const toastMsg = `Prompt copied · ≈${promptDoc.estimatedTokens.toLocaleString()} tokens · ${redactionTotal} secrets redacted. Paste into Cursor, Claude Code or your issue.`;
-    showToast(toastMsg, 4500);
-    setLiveAnnouncement(toastMsg);
-  }, [
+  const {
+    handleCopyPrompt,
+    handleCopyImage,
+    handleExportZip,
+    handleCopyPlaywright,
+    handleCopyPlainText,
+  } = useExportActions({
     session,
     promptDoc,
     hasData,
+    settings,
     includeScreenshot,
+    activeFramework,
+    activeAnnotations,
+    screenshotBase,
+    annotationRecord,
+    latestDocRef,
+    copyTimerRef,
+    isAnnotating,
     multiMimeFallback,
     redactionTotal,
+    setIsAnnotating,
+    setTransientNotice,
+    setMultiMimeFallback,
+    setCopyDone,
+    setLiveAnnouncement,
+    setToastNull: () => setToast(null),
     showToast,
-  ]);
-
-  const currentScreenshot = session?.screenshot;
-  const handleCopyImage = useCallback(async (): Promise<void> => {
-    if (!currentScreenshot) return;
-    try {
-      const blob = dataUrlToBlob(currentScreenshot.pngDataUrl);
-      const res = await copyImageToClipboard(blob);
-      if (res.ok) {
-        showToast("Screenshot copied to clipboard.", 3000);
-      } else {
-        setTransientNotice({ code: "S8_COPY_REJECTED", message: "Couldn't copy" });
-      }
-    } catch (error) {
-      console.warn(
-        "[BugContext] Screenshot decode failed on Copy Image:",
-        unknownToErrorMessage(error),
-      );
-      setTransientNotice({ code: "S8_COPY_REJECTED", message: "Couldn't copy" });
-    }
-  }, [currentScreenshot, showToast]);
-
-  const handleExportZip = useCallback(async (): Promise<void> => {
-    if (!session || !promptDoc || !hasData) {
-      setLiveAnnouncement("Nothing captured yet");
-      return;
-    }
-
-    const bundle = buildBugBundle(session, "1.0.1");
-    const filename = formatZipFilename(Date.now());
-    let screenshotBlob: Blob | undefined;
-    if (includeScreenshot && session.screenshot) {
-      try {
-        screenshotBlob = dataUrlToBlob(session.screenshot.pngDataUrl);
-      } catch (error) {
-        console.warn(
-          "[BugContext] Screenshot decode failed on Export:",
-          unknownToErrorMessage(error),
-        );
-        setTransientNotice({
-          code: "S10_EXPORT_FAILED",
-          message: "Export failed — try Copy instead",
-        });
-        return;
-      }
-    }
-
-    const res = await exportBugZip({
-      promptMarkdown: promptDoc.markdown,
-      bundleJson: JSON.stringify(bundle, null, 2),
-      screenshotBlob,
-      screenshotMimeType: session.screenshot?.mimeType,
-      filename,
-    });
-
-    if (!res.ok) {
-      setTransientNotice({
-        code: "S10_EXPORT_FAILED",
-        message: "Export failed — try Copy instead",
-      });
-      return;
-    }
-
-    setTransientNotice(null);
-    const msg = `Saved ${filename}. Contains the prompt, annotated screenshot and bug-bundle.json.`;
-
-    if (settings.clearAfterExport) {
-      await clearImmediately();
-      showToast(msg, 4500);
-    } else {
-      showToast(msg, 5000, {
-        label: "Clear session",
-        onAction: () => {
-          void clearImmediately();
-          setToast(null);
-        },
-      });
-    }
-  }, [
-    session,
-    promptDoc,
-    hasData,
-    includeScreenshot,
-    settings.clearAfterExport,
+    saveFlattenedScreenshot,
+    persistAnnotationDoc,
+    lockAfterRedactExport,
     clearImmediately,
-    showToast,
-  ]);
+  });
 
   const handleTakeScreenshot = useCallback(async (): Promise<void> => {
     if (!canInteractWithPage || isCapturing) return;
+    setIsAnnotating(false);
+    setAnnotatorDegraded(false);
     const res = await captureScreenshot();
     if (!res.ok && res.errorCode === "CAPTURE_GRANT_LOST") {
       setTransientNotice({
@@ -340,6 +310,26 @@ export function AppShell() {
       void clearTabError();
     }
   }, [canInteractWithPage, isCapturing, captureScreenshot, clearTabError]);
+
+  const handleToggleAnnotate = useCallback((): void => {
+    if (isAnnotating) {
+      void finishAnnotating();
+      return;
+    }
+    if (!session?.screenshot || !screenshotBase || annotationRecord?.locked || isCapturing) {
+      return;
+    }
+    setActiveTab("preview");
+    setAnnotatorDegraded(false);
+    setIsAnnotating(true);
+  }, [
+    annotationRecord?.locked,
+    finishAnnotating,
+    isAnnotating,
+    isCapturing,
+    screenshotBase,
+    session?.screenshot,
+  ]);
 
   const handleTogglePick = useCallback((): void => {
     if (!canInteractWithPage) return;
@@ -373,6 +363,10 @@ export function AppShell() {
           void cancelPicker();
           break;
         }
+        case "done-annotate": {
+          void finishAnnotating();
+          break;
+        }
         case "retry-copy": {
           void handleCopyPrompt();
           break;
@@ -383,22 +377,15 @@ export function AppShell() {
         }
       }
     },
-    [stopSession, scheduleClearWithUndo, showToast, undoClear, cancelPicker, handleCopyPrompt],
-  );
-
-  const handleCopyPlainText = useCallback(
-    async (text: string): Promise<void> => {
-      const res = await copyPromptToClipboard({
-        markdown: text,
-        multiMimeEnabled: false,
-      });
-      if (res.ok) {
-        showToast("Copied to clipboard.", 2500);
-      } else {
-        setTransientNotice({ code: "S8_COPY_REJECTED", message: "Couldn't copy" });
-      }
-    },
-    [showToast],
+    [
+      stopSession,
+      scheduleClearWithUndo,
+      showToast,
+      undoClear,
+      cancelPicker,
+      finishAnnotating,
+      handleCopyPrompt,
+    ],
   );
 
   const closeDetailSheet = useCallback((): void => {
@@ -427,6 +414,10 @@ export function AppShell() {
       shortcutsTriggerRef.current?.focus();
       return;
     }
+    if (isAnnotating) {
+      void finishAnnotating();
+      return;
+    }
     if (isPicking) {
       void cancelPicker();
       return;
@@ -439,6 +430,8 @@ export function AppShell() {
     closeDetailSheet,
     settingsOpen,
     shortcutsOpen,
+    isAnnotating,
+    finishAnnotating,
     isPicking,
     cancelPicker,
     toast,
@@ -453,6 +446,7 @@ export function AppShell() {
       void handleExportZip();
     },
     onTogglePick: handleTogglePick,
+    onToggleAnnotate: handleToggleAnnotate,
     onOpenShortcuts: () => setShortcutsOpen(true),
     onEscape: handleCloseSheetsOrOverlay,
   });
@@ -492,10 +486,33 @@ export function AppShell() {
           <PreviewPane
             session={session}
             promptDoc={promptDoc}
+            frameworkContext={frameworkContext}
+            includeFrameworkContext={settings.includeFrameworkContext}
+            enablePlaywrightExport={settings.enablePlaywrightExport}
+            screenshotBase={screenshotBase}
+            annotationRecord={annotationRecord}
+            isAnnotating={isAnnotating}
+            annotatorDegraded={annotatorDegraded}
             includeScreenshot={includeScreenshot}
             onToggleIncludeScreenshot={() => setIncludeScreenshot((v) => !v)}
             onTakeScreenshot={() => {
               void handleTakeScreenshot();
+            }}
+            onToggleAnnotate={handleToggleAnnotate}
+            onExitAnnotator={() => {
+              setAnnotatorDegraded(false);
+              setIsAnnotating(false);
+            }}
+            onAnnotatorDocChange={handleAnnotatorDocChange}
+            onAnnotatorDone={(doc) => {
+              void finishAnnotating(doc);
+            }}
+            onAnnotatorDegraded={() => {
+              setIsAnnotating(false);
+              setAnnotatorDegraded(true);
+            }}
+            onCopyPlaywright={() => {
+              void handleCopyPlaywright();
             }}
             onCopyImage={() => {
               void handleCopyImage();
@@ -556,6 +573,7 @@ export function AppShell() {
 
       <DetailSheet
         selected={selectedDetail}
+        frameworkContext={settings.includeFrameworkContext ? frameworkContext : null}
         onClose={closeDetailSheet}
         onCopyItem={(text) => {
           void handleCopyPlainText(text);

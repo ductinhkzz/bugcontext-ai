@@ -13,5 +13,7 @@ export const ExtensionSettingsSchema = z.object({
   includeScreenshotDefault: z.boolean().default(true),
   clearAfterExport: z.boolean().default(false),
   onboardingDismissed: z.boolean().default(false),
+  enablePlaywrightExport: z.boolean().default(false),
+  includeFrameworkContext: z.boolean().default(true),
 });
 export type ExtensionSettings = z.infer<typeof ExtensionSettingsSchema>;

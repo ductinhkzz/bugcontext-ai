@@ -11,7 +11,12 @@ import type {
 import { unknownToErrorMessage } from "@/contracts/constants";
 import { BugContextError, err, ok } from "@/contracts/runtime-errors";
 import { parseCaptureSession } from "@/contracts/runtime-validators";
-import { applyEventBatch, selectLruEvictionTarget } from "@/domain/session-reducer";
+import {
+  applyEventBatch,
+  selectLruEvictionTarget,
+  shiftOldestItem,
+} from "@/domain/session-reducer";
+import { extraKeysForTab, isSessionExtraKey } from "./session-extras-keys";
 import {
   ACTIVE_TAB_KEY,
   createSessionStorageReader,
@@ -57,6 +62,10 @@ export interface SessionStorageAdapter extends SessionStorageReader {
     state: SessionState,
     diagnostic?: DiagnosticsEntry,
   ) => Promise<Result<CaptureSession | null, BugContextError>>;
+  appendDiagnostic: (
+    tabId: number,
+    diagnostic: DiagnosticsEntry,
+  ) => Promise<Result<CaptureSession | null, BugContextError>>;
   setSelectedElement: (
     tabId: number,
     element: ElementRef,
@@ -76,7 +85,7 @@ function isQuotaError(error: unknown): boolean {
 function estimateTotalSessionBytes(allEntries: Record<string, unknown>): number {
   let total = 0;
   for (const [k, v] of Object.entries(allEntries)) {
-    if (k.startsWith(SESSION_KEY_PREFIX)) {
+    if (k.startsWith(SESSION_KEY_PREFIX) || isSessionExtraKey(k)) {
       total += JSON.stringify(v).length;
     }
   }
@@ -89,16 +98,10 @@ function trimOldestFromSession(session: CaptureSession): CaptureSession {
   const consoleIssues = [...session.consoleIssues];
   let dropped = 0;
 
-  const removeCount = Math.max(1, Math.ceil(steps.length * 0.25));
   if (steps.length > 0) {
-    const removed = steps.splice(0, removeCount);
-    dropped += removed.length;
-  } else if (networkFailures.length > 0) {
-    networkFailures.shift();
-    dropped += 1;
-  } else if (consoleIssues.length > 0) {
-    consoleIssues.shift();
-    dropped += 1;
+    dropped = steps.splice(0, Math.max(1, Math.ceil(steps.length * 0.25))).length;
+  } else if (shiftOldestItem(steps, networkFailures, consoleIssues)) {
+    dropped = 1;
   }
 
   return {
@@ -149,6 +152,11 @@ export function createSessionStorageAdapter(
     return { sessions, rawAll };
   };
 
+  const tabKeys = (tabId: number): string[] => [
+    sessionStorageKey(tabId),
+    ...extraKeysForTab(tabId),
+  ];
+
   const saveSessionWithQuotaGuard = async (
     session: CaptureSession,
   ): Promise<Result<void, BugContextError>> => {
@@ -170,9 +178,9 @@ export function createSessionStorageAdapter(
         ) {
           const victim = selectLruEvictionTarget(currentSessions, activeTabId ?? candidate.tabId);
           if (!victim) break;
-          const victimKey = sessionStorageKey(victim.tabId);
-          delete simulatedAll[victimKey];
-          await storageArea.remove(victimKey);
+          const victimKeys = tabKeys(victim.tabId);
+          victimKeys.forEach((vk) => delete simulatedAll[vk]);
+          await storageArea.remove(victimKeys);
           currentSessions = currentSessions.filter((s) => s.tabId !== victim.tabId);
           evictedAny = true;
         }
@@ -213,7 +221,7 @@ export function createSessionStorageAdapter(
         const refreshed = await readAllSessions();
         const victim = selectLruEvictionTarget(refreshed.sessions, activeTabId ?? candidate.tabId);
         if (victim) {
-          await storageArea.remove(sessionStorageKey(victim.tabId));
+          await storageArea.remove(tabKeys(victim.tabId));
         }
         candidate = trimOldestFromSession(candidate);
         await storageArea.set({ [key]: candidate });
@@ -224,7 +232,7 @@ export function createSessionStorageAdapter(
         new BugContextError({
           code: isQuotaError(error) ? "QUOTA_EXCEEDED" : "STORAGE_CORRUPT",
           context: "adapter",
-          message: `Failed saving session ${session.tabId}: ${unknownToErrorMessage(error)}`,
+          message: `Save session ${session.tabId}: ${unknownToErrorMessage(error)}`,
         }),
       );
     }
@@ -244,14 +252,24 @@ export function createSessionStorageAdapter(
       return ok(updated);
     });
 
+  const updateDiagnostic = (
+    tabId: number,
+    state: SessionState | undefined,
+    diagnostic?: DiagnosticsEntry,
+  ) =>
+    updateSession(tabId, (prev) => ({
+      ...prev,
+      ...(state ? { state, lastActivityAt: Date.now() } : {}),
+      health: {
+        ...prev.health,
+        recentErrors: diagnostic
+          ? [...prev.health.recentErrors, diagnostic].slice(-20)
+          : prev.health.recentErrors,
+      },
+    }));
+
   return {
-    getSession: reader.getSession,
-    getActiveTabId: reader.getActiveTabId,
-    setActiveTabId: reader.setActiveTabId,
-    setTabError: reader.setTabError,
-    getTabError: reader.getTabError,
-    setPickerState: reader.setPickerState,
-    getPickerState: reader.getPickerState,
+    ...reader,
 
     saveSession: (session) => withTabMutex(session.tabId, () => saveSessionWithQuotaGuard(session)),
 
@@ -271,21 +289,9 @@ export function createSessionStorageAdapter(
         return ok(updated);
       }),
 
-    setState: (tabId, state, diagnostic) =>
-      updateSession(tabId, (prev) => {
-        const recentErrors = diagnostic
-          ? [...prev.health.recentErrors, diagnostic].slice(-20)
-          : prev.health.recentErrors;
-        return {
-          ...prev,
-          state,
-          lastActivityAt: Date.now(),
-          health: {
-            ...prev.health,
-            recentErrors,
-          },
-        };
-      }),
+    setState: (tabId, state, diagnostic) => updateDiagnostic(tabId, state, diagnostic),
+
+    appendDiagnostic: (tabId, diagnostic) => updateDiagnostic(tabId, undefined, diagnostic),
 
     setSelectedElement: (tabId, element) =>
       updateSession(tabId, (prev) => ({
@@ -309,6 +315,7 @@ export function createSessionStorageAdapter(
             tabErrorStorageKey(tabId),
             pickerStateStorageKey(tabId),
             pendingCaptureStorageKey(tabId),
+            ...extraKeysForTab(tabId),
           ]);
           return ok(undefined);
         } catch (error) {
@@ -316,7 +323,7 @@ export function createSessionStorageAdapter(
             new BugContextError({
               code: "STORAGE_CORRUPT",
               context: "adapter",
-              message: `Failed clearing session ${tabId}: ${unknownToErrorMessage(error)}`,
+              message: `Clear session ${tabId}: ${unknownToErrorMessage(error)}`,
             }),
           );
         }

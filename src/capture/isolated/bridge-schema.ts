@@ -137,6 +137,29 @@ export function validateMainBridgePayload(raw: unknown): MainBridgePayload | nul
       ) {
         return null;
       }
+      let rejection:
+        | {
+            readonly name: string;
+            readonly nonError: boolean;
+            readonly fingerprint?: string;
+          }
+        | undefined;
+      if (ev["rejection"] !== undefined) {
+        const rej = ev["rejection"];
+        if (
+          !isPlainObject(rej) ||
+          !isBoundedString(rej["name"], 1, 64) ||
+          typeof rej["nonError"] !== "boolean" ||
+          (rej["fingerprint"] !== undefined && !isBoundedString(rej["fingerprint"], 1, 256))
+        ) {
+          return null;
+        }
+        rejection = {
+          name: rej["name"],
+          nonError: rej["nonError"],
+          ...(typeof rej["fingerprint"] === "string" ? { fingerprint: rej["fingerprint"] } : {}),
+        };
+      }
       return {
         type: "CONSOLE_EVENT",
         event: {
@@ -145,6 +168,7 @@ export function validateMainBridgePayload(raw: unknown): MainBridgePayload | nul
           message: ev["message"],
           stackFrames: (ev["stackFrames"] as string[] | undefined) ?? [],
           redactionsByClass: (ev["redactionsByClass"] as Record<string, number> | undefined) ?? {},
+          ...(rejection ? { rejection } : {}),
         },
       };
     }

@@ -1,7 +1,7 @@
 import type { CaptureErrorCode, CaptureSession, Result } from "@/contracts";
 import { unknownToErrorMessage } from "@/contracts/constants";
 import { BugContextError, err, ok } from "@/contracts/runtime-errors";
-import { parseCaptureSession } from "@/contracts/runtime-validators";
+import { isCaptureErrorCode, parseCaptureSession } from "@/contracts/runtime-validators";
 
 export const SESSION_KEY_PREFIX = "session:";
 export const ACTIVE_TAB_KEY = "activeTabId";
@@ -34,7 +34,6 @@ export interface SessionStorageReader {
   setTabError: (tabId: number, notice: TabErrorNotice | null) => Promise<void>;
   getTabError: (tabId: number) => Promise<TabErrorNotice | null>;
   setPickerState: (tabId: number, state: PickerStateNotice | null) => Promise<void>;
-  getPickerState: (tabId: number) => Promise<PickerStateNotice | null>;
 }
 
 export function sessionStorageKey(tabId: number): string {
@@ -55,6 +54,28 @@ export function pendingCaptureStorageKey(tabId: number): string {
 
 export function getDefaultSessionArea(): SessionStorageAreaLike {
   return chrome.storage.session;
+}
+
+export async function readPickerState(
+  tabId: number,
+  storageArea: SessionStorageAreaLike = getDefaultSessionArea(),
+): Promise<PickerStateNotice | null> {
+  const key = pickerStateStorageKey(tabId);
+  const data = await storageArea.get(key);
+  const raw = data[key];
+  if (typeof raw !== "object" || raw === null) {
+    return null;
+  }
+  const rec = raw as Record<string, unknown>;
+  const reason = rec["reason"];
+  if (
+    typeof rec["active"] === "boolean" &&
+    (reason === "started" || reason === "picked" || reason === "cancelled") &&
+    typeof rec["updatedAt"] === "number"
+  ) {
+    return { active: rec["active"], reason, updatedAt: rec["updatedAt"] };
+  }
+  return null;
 }
 
 /**
@@ -88,7 +109,7 @@ export function createSessionStorageReader(
             new BugContextError({
               code: "STORAGE_CORRUPT",
               context: "adapter",
-              message: `Session for tab ${tabId} was corrupt and cleared.`,
+              message: `Corrupt session ${tabId}.`,
               causeDetail: parsed.message,
             }),
           );
@@ -99,7 +120,7 @@ export function createSessionStorageReader(
           new BugContextError({
             code: "STORAGE_CORRUPT",
             context: "adapter",
-            message: `Failed reading session ${tabId}: ${unknownToErrorMessage(error)}`,
+            message: `Read session ${tabId}: ${unknownToErrorMessage(error)}`,
           }),
         );
       }
@@ -119,21 +140,17 @@ export function createSessionStorageReader(
 
     getTabError: async (tabId: number): Promise<TabErrorNotice | null> => {
       const raw = await readRecord(tabErrorStorageKey(tabId));
-      return raw && typeof raw["code"] === "string" && typeof raw["message"] === "string"
-        ? (raw as unknown as TabErrorNotice)
-        : null;
+      if (
+        raw &&
+        isCaptureErrorCode(raw["code"]) &&
+        typeof raw["message"] === "string" &&
+        typeof raw["at"] === "number"
+      ) {
+        return { code: raw["code"], message: raw["message"], at: raw["at"] };
+      }
+      return null;
     },
 
     setPickerState: (tabId, state) => setOrRemove(pickerStateStorageKey(tabId), state),
-
-    getPickerState: async (tabId: number): Promise<PickerStateNotice | null> => {
-      const raw = await readRecord(pickerStateStorageKey(tabId));
-      return raw &&
-        typeof raw["active"] === "boolean" &&
-        typeof raw["reason"] === "string" &&
-        typeof raw["updatedAt"] === "number"
-        ? (raw as unknown as PickerStateNotice)
-        : null;
-    },
   };
 }

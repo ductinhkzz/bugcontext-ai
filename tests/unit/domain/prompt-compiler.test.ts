@@ -84,4 +84,51 @@ describe("promptCompiler", () => {
     expect(doc.markdown).toContain("## Environment");
     expect(doc.markdown).toContain("Find the root cause");
   });
+
+  test("renders framework context, badge links, and rejection markers without inlining Playwright spec", () => {
+    const session = makeRichSession();
+    session.consoleIssues.push({
+      fingerprint: "rej-1",
+      level: "rejection",
+      message: "Timeout waiting for payment",
+      topFrames: ["at pay (checkout.ts:10:2)"],
+      count: 4,
+      firstAt: 1000,
+      lastAt: 5000,
+      redactions: 0,
+      rejection: { name: "TimeoutError", nonError: false },
+    });
+
+    const doc = compilePrompt(session, {
+      budgetTokens: 4000,
+      framework: {
+        version: 1,
+        sessionId: "sess-1",
+        probedAt: 2000,
+        status: "detected",
+        framework: "react",
+        frameworkVersion: "19.3.1",
+        componentChain: ["PayButton", "CheckoutForm"],
+        stateKeys: ["isSubmitting"],
+        rootSelector: "#__next",
+        nextjs: { router: "app", route: "/checkout", routeIsPattern: false },
+        redactions: 0,
+      },
+      annotations: {
+        version: 1,
+        base: { width: 1280, height: 800, dpr: 2 },
+        ops: [
+          { type: "badge", id: "b1", number: 1, at: { x: 10, y: 20 }, linkedStepSeq: 2 },
+          { type: "badge", id: "b2", number: 2, at: { x: 30, y: 40 } },
+        ],
+      },
+    });
+
+    expect(doc.markdown).toContain("## Framework Context");
+    expect(doc.markdown).toContain("PayButton > CheckoutForm");
+    expect(doc.markdown).toContain("Screenshot badge 1 = step #2");
+    expect(doc.markdown).toContain("Screenshot badge 2 = unlinked");
+    expect(doc.markdown).toContain("[rejection] (×4) TimeoutError: Timeout waiting for payment");
+    expect(doc.markdown).not.toContain("@playwright/test");
+  });
 });

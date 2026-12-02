@@ -3,6 +3,7 @@ import { unzipSync, strFromU8 } from "fflate";
 import {
   copyImageToClipboard,
   copyPromptToClipboard,
+  copyTextToClipboard,
   exportBugZip,
 } from "@/adapters/clipboard-exporter";
 
@@ -95,5 +96,56 @@ describe("clipboardExporter", () => {
     }
 
     expect(capturedKeys).toEqual([["image/png"], ["image/webp"]]);
+  });
+
+  test("copyTextToClipboard writes text and surfaces CLIPBOARD_REJECTED on failure", async () => {
+    const written: string[] = [];
+    const okRes = await copyTextToClipboard("test('repro', () => {})", {
+      writeText: async (t) => {
+        written.push(t);
+      },
+    });
+    expect(okRes.ok).toBe(true);
+    expect(written).toEqual(["test('repro', () => {})"]);
+
+    const failRes = await copyTextToClipboard("abc", {
+      writeText: async () => {
+        throw new DOMException("Not focused", "NotAllowedError");
+      },
+    });
+    expect(failRes.ok).toBe(false);
+    if (!failRes.ok) expect(failRes.error.code).toBe("CLIPBOARD_REJECTED");
+  });
+
+  test("exportBugZip includes repro.spec.ts only when enablePlaywrightExport is true", async () => {
+    let zipDisabled: Blob | null = null;
+    await exportBugZip({
+      promptMarkdown: "# P",
+      bundleJson: "{}",
+      filename: "a.zip",
+      playwrightSpec: "test('x', () => {})",
+      enablePlaywrightExport: false,
+      triggerDownload: (b) => {
+        zipDisabled = b;
+      },
+    });
+    const filesDisabled = unzipSync(new Uint8Array(await zipDisabled!.arrayBuffer()));
+    expect(filesDisabled["repro.spec.ts"]).toBeUndefined();
+
+    let zipEnabled: Blob | null = null;
+    await exportBugZip({
+      promptMarkdown: "# P",
+      bundleJson: "{}",
+      filename: "b.zip",
+      playwrightSpec: "test('x', () => {})",
+      enablePlaywrightExport: true,
+      triggerDownload: (b) => {
+        zipEnabled = b;
+      },
+    });
+    const filesEnabled = unzipSync(new Uint8Array(await zipEnabled!.arrayBuffer()));
+    expect(strFromU8(filesEnabled["repro.spec.ts"] ?? new Uint8Array())).toBe(
+      "test('x', () => {})",
+    );
   });
 });

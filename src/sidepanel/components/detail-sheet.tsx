@@ -1,11 +1,14 @@
 import { useRef } from "react";
 import { Copy, X } from "lucide-react";
+import type { FrameworkContext } from "@/contracts";
 import { useDialogFocusTrap } from "../hooks/use-dialog-focus-trap";
 import { renderRedactedText } from "./censor-chip";
 import type { SelectedDetailItem } from "./capture-list";
+import { FrameworkBadge } from "./framework-badge";
 
 export interface DetailSheetProps {
   readonly selected: SelectedDetailItem | null;
+  readonly frameworkContext?: FrameworkContext | null | undefined;
   readonly onClose: () => void;
   readonly onCopyItem: (text: string) => void;
 }
@@ -32,7 +35,12 @@ function serializeDetailForCopy(selected: SelectedDetailItem): string {
   }
 }
 
-export function DetailSheet({ selected, onClose, onCopyItem }: DetailSheetProps) {
+export function DetailSheet({
+  selected,
+  frameworkContext = null,
+  onClose,
+  onCopyItem,
+}: DetailSheetProps) {
   const dialogRef = useRef<HTMLElement | null>(null);
   const closeBtnRef = useRef<HTMLButtonElement | null>(null);
 
@@ -117,6 +125,7 @@ export function DetailSheet({ selected, onClose, onCopyItem }: DetailSheetProps)
                   </div>
                 ) : null}
               </dl>
+              <FrameworkBadge framework={frameworkContext} />
             </>
           ) : selected.kind === "network" ? (
             <>
@@ -171,6 +180,21 @@ export function DetailSheet({ selected, onClose, onCopyItem }: DetailSheetProps)
             </>
           ) : (
             <>
+              {selected.item.level === "rejection" ? (
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="rounded border border-border-strong bg-danger-bg px-1.5 py-0.5 text-[11px] font-bold uppercase tracking-wide text-danger">
+                    REJECTION
+                  </span>
+                  {selected.item.rejection?.name ? (
+                    <span className="font-mono text-[12px] font-semibold text-text">
+                      {selected.item.rejection.name}
+                    </span>
+                  ) : null}
+                  {selected.item.rejection?.nonError ? (
+                    <span className="text-[11px] text-text-muted">non-Error rejection</span>
+                  ) : null}
+                </div>
+              ) : null}
               <div>
                 <p className="text-[12px] font-semibold text-text-muted">Normalized message</p>
                 <p className="mt-1 break-words rounded-[8px] border border-border-strong bg-surface p-2 font-mono text-[12px]">

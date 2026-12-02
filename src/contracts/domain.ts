@@ -74,6 +74,12 @@ export const ConsoleIssueSchema = z.object({
   firstAt: z.number().int().nonnegative(),
   lastAt: z.number().int().nonnegative(),
   redactions: z.number().int().nonnegative().default(0),
+  rejection: z
+    .object({
+      name: z.string().min(1).max(64),
+      nonError: z.boolean(),
+    })
+    .optional(),
 });
 export type ConsoleIssue = z.infer<typeof ConsoleIssueSchema>;
 
@@ -145,7 +151,7 @@ export const CaptureSessionSchema = z.object({
 });
 export type CaptureSession = z.infer<typeof CaptureSessionSchema>;
 
-export const BugBundleSchema = z.object({
+export const BugBundleV1Schema = z.object({
   schemaVersion: z.literal(1),
   session: CaptureSessionSchema,
   redaction: RedactionReportSchema,
@@ -154,7 +160,7 @@ export const BugBundleSchema = z.object({
     version: z.string().min(1),
   }),
 });
-export type BugBundle = z.infer<typeof BugBundleSchema>;
+export type BugBundleV1 = z.infer<typeof BugBundleV1Schema>;
 
 export const TrimSummarySchema = z.object({
   stepsDropped: z.number().int().nonnegative(),

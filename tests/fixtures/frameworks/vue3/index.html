@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Vue 3 Framework Fixture</title>
+  </head>
+  <body>
+    <div id="app" data-v-app></div>
+    <script type="module">
+      import { createApp, defineComponent, ref } from "/assets/vue-dev.js";
+
+      const PayTrigger = defineComponent({
+        name: "PayTrigger",
+        props: {
+          amount: { type: Number, default: 4200 },
+          apiSecret: { type: String, default: "SENTINEL_VUE_SECRET_777" },
+        },
+        setup(props) {
+          const isBusy = ref(false);
+          return { isBusy, amount: props.amount };
+        },
+        template:
+          '<button id="target-btn" data-testid="btn-framework-vue" type="button">Pay {{ amount }}</button>',
+      });
+
+      const OrderSummary = defineComponent({
+        name: "OrderSummary",
+        components: { PayTrigger },
+        template:
+          '<section><PayTrigger :amount="4200" api-secret="SENTINEL_VUE_SECRET_777" /></section>',
+      });
+
+      createApp({
+        name: "CheckoutRoot",
+        components: { OrderSummary },
+        template: "<OrderSummary />",
+      }).mount("#app");
+    </script>
+  </body>
+</html>

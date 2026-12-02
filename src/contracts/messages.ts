@@ -14,6 +14,13 @@ export const RawConsoleEventSchema = z.object({
   message: z.string().min(1).max(2000),
   stackFrames: z.array(z.string().max(300)).max(12).default([]),
   redactionsByClass: z.record(z.string(), z.number().int().nonnegative()).default({}),
+  rejection: z
+    .object({
+      name: z.string().min(1).max(64),
+      nonError: z.boolean(),
+      fingerprint: z.string().min(1).max(256).optional(),
+    })
+    .optional(),
 });
 export type RawConsoleEvent = z.infer<typeof RawConsoleEventSchema>;
 
