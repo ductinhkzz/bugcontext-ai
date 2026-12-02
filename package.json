@@ -1,0 +1,41 @@
+{
+  "name": "bugcontext-ai",
+  "version": "1.0.1",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite build --watch",
+    "check": "oxlint . && oxfmt --check .",
+    "lint:fix": "oxlint --fix .",
+    "format": "oxfmt --write .",
+    "typecheck": "tsc --noEmit",
+    "test:unit": "bun test tests/unit",
+    "test:e2e": "playwright test",
+    "test": "bun run test:unit && bun run scan:privacy",
+    "scan:privacy": "bun run scripts/scan-privacy.ts",
+    "build:analyze": "bun run scripts/check-budgets.ts",
+    "build": "vite build && bun run build:analyze"
+  },
+  "dependencies": {
+    "fflate": "^0.8.2",
+    "lucide-react": "^1.85.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.50.0",
+    "@types/bun": "latest",
+    "@types/chrome": "^0.0.305",
+    "@types/react": "latest",
+    "@types/react-dom": "latest",
+    "@vitejs/plugin-react": "^4.3.4",
+    "autoprefixer": "latest",
+    "oxfmt": "^0.81.0",
+    "oxlint": "^1.96.0",
+    "postcss": "latest",
+    "tailwindcss": "^3.4.17",
+    "typescript": "latest",
+    "vite": "^6.0.0"
+  }
+}

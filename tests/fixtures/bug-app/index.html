@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>BugContext Fixture App</title>
+    <style>
+      body {
+        font-family: system-ui, -apple-system, sans-serif;
+        margin: 24px;
+        background: #ffffff;
+        color: #111827;
+      }
+      .stack {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        max-width: 420px;
+      }
+      button,
+      input,
+      a {
+        padding: 10px 14px;
+        font-size: 14px;
+      }
+      [data-testid="target-card"] {
+        width: 240px;
+        height: 80px;
+        background: #fef2f2;
+        border: 2px solid #991b1b;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 600;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="stack">
+      <h1>Checkout Fixture</h1>
+
+      <label>
+        Password (must never be recorded)
+        <input
+          type="password"
+          data-testid="input-password"
+          aria-label="Password"
+          placeholder="Enter password"
+        />
+      </label>
+
+      <label>
+        Credit Card (must never be recorded)
+        <input
+          type="text"
+          autocomplete="cc-number"
+          data-testid="input-cc"
+          aria-label="Card number"
+          placeholder="4111 1111 1111 1111"
+        />
+      </label>
+
+      <label>
+        Coupon Code
+        <input
+          type="text"
+          data-testid="input-coupon"
+          aria-label="Coupon code"
+          placeholder="SAVE20"
+        />
+      </label>
+
+      <button type="button" data-testid="btn-checkout">Place order</button>
+      <button type="button" data-testid="btn-console-err">Trigger console error</button>
+
+      <div data-testid="target-card">Broken checkout widget</div>
+
+      <a data-testid="link-same-origin" href="/same-origin-next">Same-origin next page</a>
+      <a data-testid="link-cross-origin" href="http://localhost:0/">Cross-origin external page</a>
+
+      <pre id="status-out"></pre>
+    </main>
+
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>

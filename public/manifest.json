@@ -1,0 +1,48 @@
+{
+  "manifest_version": 3,
+  "name": "BugContext AI — Local Bug Context for Cursor & Claude",
+  "short_name": "BugContext AI",
+  "version": "1.0.1",
+  "description": "100% local-first bug context for Cursor & Claude. Captures semantic repro steps, redacted 4xx/5xx failures, deduplicated console errors, and annotated screenshots.",
+  "minimum_chrome_version": "116",
+  "permissions": ["activeTab", "scripting", "sidePanel", "storage"],
+  "host_permissions": [],
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "side_panel": {
+    "default_path": "sidepanel.html"
+  },
+  "action": {
+    "default_title": "BugContext AI — start capture",
+    "default_icon": {
+      "16": "icons/icon-16.png",
+      "32": "icons/icon-32.png",
+      "48": "icons/icon-48.png",
+      "128": "icons/icon-128.png"
+    }
+  },
+  "icons": {
+    "16": "icons/icon-16.png",
+    "32": "icons/icon-32.png",
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
+  },
+  "commands": {
+    "_execute_action": {
+      "suggested_key": {
+        "default": "Alt+Shift+B"
+      }
+    },
+    "capture-screenshot": {
+      "suggested_key": {
+        "default": "Alt+Shift+S"
+      },
+      "description": "Capture annotated screenshot"
+    }
+  },
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'none'; connect-src 'self' data: blob:; img-src 'self' data: blob:; default-src 'self'"
+  }
+}

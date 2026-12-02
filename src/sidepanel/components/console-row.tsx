@@ -1,0 +1,37 @@
+import { AlertCircle, AlertTriangle } from "lucide-react";
+import type { ConsoleIssue } from "@/contracts";
+import { renderRedactedText } from "./censor-chip";
+
+export interface ConsoleRowProps {
+  readonly issue: ConsoleIssue;
+  readonly index: number;
+  readonly onSelect: (issue: ConsoleIssue) => void;
+}
+
+export function ConsoleRow({ issue, index, onSelect }: ConsoleRowProps) {
+  const isWarn = issue.level === "warn";
+
+  return (
+    <button
+      type="button"
+      data-testid={`row-console-${index + 1}`}
+      onClick={() => onSelect(issue)}
+      className="flex h-[56px] w-full shrink-0 items-center justify-between gap-2 border-b border-border-strong bg-bg px-3 text-left hover:bg-surface min-[360px]:px-4 contrast-border"
+    >
+      <div className="flex min-w-0 flex-1 items-center gap-2">
+        {isWarn ? (
+          <AlertTriangle className="h-4 w-4 shrink-0 text-warn" aria-label="Warning" />
+        ) : (
+          <AlertCircle className="h-4 w-4 shrink-0 text-danger" aria-label={issue.level} />
+        )}
+        <span className="truncate text-[13px] font-semibold text-text">
+          {renderRedactedText(issue.message)}
+        </span>
+      </div>
+
+      <span className="tabular-nums shrink-0 rounded-full border border-border-strong bg-surface px-2 py-0.5 text-[12px] font-semibold text-text">
+        ×{issue.count}
+      </span>
+    </button>
+  );
+}

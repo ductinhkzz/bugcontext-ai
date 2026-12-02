@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Privacy Policy — BugContext AI</title>
+    <meta
+      name="description"
+      content="BugContext AI processes all captured bug context locally inside your browser with zero outbound network requests, zero telemetry, and minimal activeTab permissions."
+    />
+    <link rel="canonical" href="https://bugcontext.dev/privacy" />
+    <meta property="og:title" content="Privacy Policy — BugContext AI" />
+    <meta
+      property="og:description"
+      content="BugContext AI processes all captured bug context locally inside your browser with zero outbound network requests, zero telemetry, and minimal activeTab permissions."
+    />
+    <link rel="stylesheet" href="../styles.css" />
+  </head>
+  <body>
+    <div class="wrap">
+      <header>
+        <strong>BugContext AI</strong>
+        <nav aria-label="Primary">
+          <a href="../index.html">Home</a>
+          <a href="../about/index.html">About</a>
+          <a href="./index.html">Privacy</a>
+          <a href="../terms/index.html">Terms</a>
+          <a href="../contact/index.html">Contact</a>
+        </nav>
+      </header>
+      <main>
+        <h1>Privacy Policy</h1>
+        <section class="card">
+          <h2>100% Local-Only Processing</h2>
+          <p>
+            BugContext AI executes entirely inside your browser. The extension never opens outbound
+            network requests, includes zero analytics or telemetry SDKs, and loads zero remote code.
+          </p>
+        </section>
+        <section class="card">
+          <h2>Storage Boundaries</h2>
+          <ul>
+            <li>
+              <strong><code>chrome.storage.session</code> (RAM-only):</strong> Holds active tab
+              repro steps, redacted network failures, deduplicated console issues, and screenshots
+              in memory only for the lifetime of the browser session.
+            </li>
+            <li>
+              <strong><code>chrome.storage.local</code> (Settings only):</strong> Stores only your
+              preferences (theme, step limit, token budget, email masking, screenshot toggle,
+              onboarding state). Never stores captured URLs, payloads, or screenshots.
+            </li>
+          </ul>
+        </section>
+        <section class="card">
+          <h2>Permission Justifications</h2>
+          <ul>
+            <li>
+              <code>activeTab</code>: Grants temporary access only to the active tab when you click
+              the toolbar icon or press <code>Alt+Shift+B</code> / <code>Alt+Shift+S</code>.
+            </li>
+            <li>
+              <code>scripting</code>: Injects local capture scripts into the armed tab without
+              requesting broad host permissions.
+            </li>
+            <li>
+              <code>sidePanel</code>: Displays the live bug-context Side Panel beside the active
+              tab.
+            </li>
+            <li>
+              <code>storage</code>: Saves user settings in <code>storage.local</code> and ephemeral
+              capture sessions in RAM-only <code>storage.session</code>.
+            </li>
+          </ul>
+        </section>
+      </main>
+      <footer>
+        <a href="../about/index.html">About</a>
+        <a href="./index.html">Privacy</a>
+        <a href="../terms/index.html">Terms</a>
+        <a href="../contact/index.html">Contact</a>
+      </footer>
+    </div>
+  </body>
+</html>
