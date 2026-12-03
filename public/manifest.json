@@ -1,9 +1,9 @@
 {
   "manifest_version": 3,
   "name": "BugContext AI — Local Bug Context for Cursor & Claude",
-  "short_name": "BugContext AI",
+  "short_name": "BugContext",
   "version": "1.2.0",
-  "description": "100% local-first bug context for Cursor & Claude. Captures semantic repro steps, redacted 4xx/5xx failures, deduplicated console errors, and annotated screenshots.",
+  "description": "100% local bug context for Cursor & Claude: repro steps, redacted 4xx/5xx, console/rejections, and annotated screenshots.",
   "minimum_chrome_version": "116",
   "permissions": ["activeTab", "scripting", "sidePanel", "storage"],
   "host_permissions": [],

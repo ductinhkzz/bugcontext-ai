@@ -26,7 +26,14 @@ function createSyntheticDistFixture(tmpRoot: string): string {
 
   writeFileSync(
     path.join(distDir, "manifest.json"),
-    JSON.stringify({ manifest_version: 3, version: EXTENSION_VERSION }),
+    JSON.stringify({
+      manifest_version: 3,
+      version: EXTENSION_VERSION,
+      name: "BugContext AI — Local Bug Context for Cursor & Claude",
+      short_name: "BugContext",
+      description:
+        "100% local bug context for Cursor & Claude: repro steps, redacted 4xx/5xx, console/rejections, and annotated screenshots.",
+    }),
   );
   writeFileSync(path.join(distDir, "framework-probe.js"), "console.log('probe');");
   writeFileSync(path.join(assetsDir, "annotator-abc123.js"), "export const a = 1;");
@@ -54,6 +61,22 @@ describe("CWS zip build and parity verification", () => {
       const drifted = verifyCwsZip(tmpRoot);
       expect(drifted.ok).toBe(false);
       expect(drifted.errors.some((e) => e.includes("Byte mismatch"))).toBe(true);
+
+      // Oversized description > 132 chars -> CWS rejection failure
+      const distDir2 = createSyntheticDistFixture(tmpRoot);
+      writeFileSync(
+        path.join(distDir2, "manifest.json"),
+        JSON.stringify({
+          manifest_version: 3,
+          version: EXTENSION_VERSION,
+          name: "BugContext AI",
+          description: "x".repeat(133),
+        }),
+      );
+      buildCwsZip(tmpRoot);
+      const longDesc = verifyCwsZip(tmpRoot);
+      expect(longDesc.ok).toBe(false);
+      expect(longDesc.errors.some((e) => e.includes("description must be 1..132"))).toBe(true);
     } finally {
       rmSync(tmpRoot, { recursive: true, force: true });
     }

@@ -69,10 +69,32 @@ export function verifyCwsZip(repoRoot = REPO_ROOT): CwsZipVerificationResult {
     try {
       const parsed = JSON.parse(new TextDecoder().decode(manifestBytes)) as {
         readonly version?: unknown;
+        readonly name?: unknown;
+        readonly short_name?: unknown;
+        readonly description?: unknown;
       };
       if (parsed.version !== EXTENSION_VERSION) {
         errors.push(
           `manifest.json version mismatch: expected ${EXTENSION_VERSION}, got ${String(parsed.version)}`,
+        );
+      }
+      if (typeof parsed.name !== "string" || parsed.name.length === 0 || parsed.name.length > 75) {
+        errors.push(
+          `manifest.json name must be 1..75 chars for CWS (got ${typeof parsed.name === "string" ? parsed.name.length : typeof parsed.name}).`,
+        );
+      }
+      if (typeof parsed.short_name === "string" && parsed.short_name.length > 12) {
+        errors.push(
+          `manifest.json short_name must be <= 12 chars for CWS (got ${parsed.short_name.length}).`,
+        );
+      }
+      if (
+        typeof parsed.description !== "string" ||
+        parsed.description.length === 0 ||
+        parsed.description.length > 132
+      ) {
+        errors.push(
+          `manifest.json description must be 1..132 chars for CWS (got ${typeof parsed.description === "string" ? parsed.description.length : typeof parsed.description}).`,
         );
       }
     } catch {
