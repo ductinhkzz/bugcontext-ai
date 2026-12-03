@@ -503,7 +503,7 @@ function parseSessionHealth(v: unknown): SessionHealth | null {
 export function parseExtensionSettings(raw: unknown): RuntimeParseResult<ExtensionSettings> {
   if (!isPlainObject(raw)) return fail("settings");
   const schemaVersion = raw["schemaVersion"] ?? 1;
-  const theme = raw["theme"] ?? "system";
+  const theme = raw["theme"] ?? "dark";
   const stepLimit = raw["stepLimit"] ?? 30;
   const tokenBudget = raw["tokenBudget"] ?? 2000;
   if (

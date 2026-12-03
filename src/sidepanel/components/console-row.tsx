@@ -17,7 +17,7 @@ export function ConsoleRow({ issue, index, onSelect }: ConsoleRowProps) {
       type="button"
       data-testid={`row-console-${index + 1}`}
       onClick={() => onSelect(issue)}
-      className="flex h-[56px] w-full shrink-0 items-center justify-between gap-2 border-b border-border-strong bg-bg px-3 text-left hover:bg-surface min-[360px]:px-4 contrast-border"
+      className="flex h-[56px] w-full shrink-0 items-center justify-between gap-2 border-b border-border-subtle bg-bg px-3 text-left transition-colors hover:bg-surface min-[360px]:px-4"
     >
       <div className="flex min-w-0 flex-1 items-center gap-2">
         {isWarn ? (
@@ -28,7 +28,7 @@ export function ConsoleRow({ issue, index, onSelect }: ConsoleRowProps) {
         {isRejection ? (
           <span
             data-testid="rejection-badge"
-            className="shrink-0 rounded border border-border-strong bg-danger-bg px-1.5 py-0.5 text-[11px] font-bold uppercase tracking-wide text-danger"
+            className="shrink-0 rounded-[6px] border border-border-subtle bg-danger-bg px-1.5 py-0.5 text-[11px] font-bold uppercase tracking-wide text-danger"
           >
             REJECTION
           </span>
@@ -38,7 +38,7 @@ export function ConsoleRow({ issue, index, onSelect }: ConsoleRowProps) {
         </span>
       </div>
 
-      <span className="tabular-nums shrink-0 rounded-full border border-border-strong bg-surface px-2 py-0.5 text-[12px] font-semibold text-text">
+      <span className="tabular-nums shrink-0 rounded-full border border-border-subtle bg-surface-interactive px-2 py-0.5 text-[12px] font-semibold text-text">
         ×{issue.count}
       </span>
     </button>

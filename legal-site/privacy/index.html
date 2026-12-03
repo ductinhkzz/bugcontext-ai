@@ -6,13 +6,13 @@
     <title>Privacy Policy — BugContext AI</title>
     <meta
       name="description"
-      content="BugContext AI (v1.1.0) processes all bug context, screenshot annotations, and framework probes locally inside your browser with zero outbound network requests, zero telemetry, and minimal activeTab permissions."
+      content="BugContext AI (v1.2.0) processes all bug context, screenshot annotations, and framework probes locally inside your browser with zero outbound network requests, zero telemetry, and minimal activeTab permissions."
     />
     <link rel="canonical" href="https://bugcontext.dev/privacy" />
     <meta property="og:title" content="Privacy Policy — BugContext AI" />
     <meta
       property="og:description"
-      content="BugContext AI (v1.1.0) processes all bug context, screenshot annotations, and framework probes locally inside your browser with zero outbound network requests, zero telemetry, and minimal activeTab permissions."
+      content="BugContext AI (v1.2.0) processes all bug context, screenshot annotations, and framework probes locally inside your browser with zero outbound network requests, zero telemetry, and minimal activeTab permissions."
     />
     <link rel="stylesheet" href="../styles.css" />
   </head>
@@ -29,7 +29,7 @@
         </nav>
       </header>
       <main>
-        <h1>Privacy Policy (v1.1.0)</h1>
+        <h1>Privacy Policy (v1.2.0)</h1>
         <section class="card">
           <h2>Single Purpose</h2>
           <p>
@@ -75,11 +75,11 @@
               never captured URLs, network payloads, console logs, or screenshots.
             </li>
             <li>
-              <strong>Burned-In Image Redaction (v1.1.0):</strong> Any blur/pixelate redaction
-              regions drawn in the Side Panel annotator are permanently flattened into the exported
-              image pixels using the standard <code>OffscreenCanvas</code> Web API (solid opaque
-              fill for regions smaller than 24 px; 12 px or larger mosaic blocks otherwise), and the
-              unredacted base screenshot is dropped from RAM after export or session clear.
+              <strong>Burned-In Image Redaction:</strong> Any blur/pixelate redaction regions drawn
+              in the Side Panel annotator are permanently flattened into the exported image pixels
+              using the standard <code>OffscreenCanvas</code> Web API (solid opaque fill for regions
+              smaller than 24 px; 12 px or larger mosaic blocks otherwise), and the unredacted base
+              screenshot is dropped from RAM after export or session clear.
             </li>
           </ul>
         </section>
@@ -100,9 +100,9 @@
               <code>fetch</code>/<code>XHR</code> failures, console errors, and unhandled promise
               rejections with at-source secret redaction), <code>capture-isolated.js</code>
               (ISOLATED-world semantic DOM step recorder and element picker overlay), and
-              <code>framework-probe.js</code> (v1.1.0 read-only MAIN-world probe injected only on
-              element pick when enabled to inspect React, Next.js, or Vue component chains and state
-              key names only — never prop or state values). No remote scripts are ever downloaded or
+              <code>framework-probe.js</code> (read-only MAIN-world probe injected only on element
+              pick when enabled to inspect React, Next.js, or Vue component chains and state key
+              names only — never prop or state values). No remote scripts are ever downloaded or
               executed.
             </li>
             <li>

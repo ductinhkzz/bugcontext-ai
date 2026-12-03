@@ -1,7 +1,13 @@
 import { describe, expect, test } from "bun:test";
 import type { CaptureSession } from "@/contracts";
 import { createEmptySession } from "@/domain/session-reducer";
-import { deriveStatusStrip, formatTrimSummary } from "@/sidepanel/state/panel-state";
+import {
+  deriveHeaderPill,
+  deriveStatusStrip,
+  formatTrimSummary,
+  isContextualAlertState,
+  type PanelStatusId,
+} from "@/sidepanel/state/panel-state";
 
 function baseSession(): CaptureSession {
   return createEmptySession({
@@ -133,5 +139,178 @@ describe("panelState", () => {
       redaction: { totals: 0, byClass: {} },
     });
     expect(line).toBe("Trimmed: 4 oldest steps, 2 console frames, 1 request/response bodies");
+  });
+
+  test("derives S19 when annotatorDegraded is true", () => {
+    const emptyBase = {
+      session: null,
+      restrictedReason: false,
+      isArming: false,
+      isPicking: false,
+      isCapturing: false,
+      quotaNoticeDismissed: false,
+      transientNotice: null,
+      promptDoc: null,
+    };
+
+    const withSession = deriveStatusStrip({
+      ...emptyBase,
+      session: baseSession(),
+      annotatorDegraded: true,
+    });
+    expect(withSession).toEqual({
+      stateId: "S19",
+      label: "Annotator unavailable — screenshot and prompt unaffected",
+      severity: "warn",
+    });
+
+    const withoutSession = deriveStatusStrip({
+      ...emptyBase,
+      annotatorDegraded: true,
+    });
+    expect(withoutSession.stateId).toBe("S19");
+    expect(withoutSession.severity).toBe("warn");
+
+    // Active annotator session takes precedence over degraded flag
+    expect(
+      deriveStatusStrip({
+        ...emptyBase,
+        session: baseSession(),
+        isAnnotating: true,
+        annotatorDegraded: true,
+      }).stateId,
+    ).toBe("S18");
+  });
+
+  test("classifies contextual alert states accurately across S0..S19", () => {
+    const contextualIds: readonly PanelStatusId[] = [
+      "S8",
+      "S10",
+      "S11",
+      "S12",
+      "S13",
+      "S14",
+      "S15",
+      "S18",
+      "S19",
+    ];
+    const nominalIds: readonly PanelStatusId[] = [
+      "S0",
+      "S1",
+      "S2",
+      "S3",
+      "S4",
+      "S5",
+      "S6",
+      "S16",
+      "S17",
+    ];
+
+    for (const id of contextualIds) {
+      expect(isContextualAlertState(id)).toBe(true);
+    }
+    for (const id of nominalIds) {
+      expect(isContextualAlertState(id)).toBe(false);
+    }
+  });
+
+  test("derives HeaderPillPresentation across idle, arming, recording, picking, paused, stopped, and restricted", () => {
+    const emptyBase = {
+      session: null,
+      restrictedReason: false,
+      isArming: false,
+      isPicking: false,
+      isCapturing: false,
+      quotaNoticeDismissed: false,
+      transientNotice: null,
+      promptDoc: null,
+    };
+
+    expect(deriveHeaderPill(emptyBase)).toEqual({
+      tone: "neutral",
+      prefix: "Not recording",
+      pulseDot: false,
+    });
+
+    expect(deriveHeaderPill({ ...emptyBase, restrictedReason: true })).toEqual({
+      tone: "warn",
+      prefix: "Restricted",
+      pulseDot: false,
+    });
+
+    expect(deriveHeaderPill({ ...emptyBase, isArming: true })).toEqual({
+      tone: "active",
+      prefix: "Starting…",
+      pulseDot: false,
+    });
+
+    const armed = baseSession();
+    expect(deriveHeaderPill({ ...emptyBase, session: armed })).toEqual({
+      tone: "recording",
+      prefix: "Recording",
+      hostMono: "app.test",
+      pulseDot: true,
+      headerActionKind: "stop",
+      headerActionLabel: "Stop",
+    });
+
+    expect(deriveHeaderPill({ ...emptyBase, session: armed, isCapturing: true })).toEqual({
+      tone: "active",
+      prefix: "Capturing…",
+      hostMono: "app.test",
+      pulseDot: false,
+    });
+
+    expect(deriveHeaderPill({ ...emptyBase, session: armed, isPicking: true })).toEqual({
+      tone: "active",
+      prefix: "Picking…",
+      hostMono: "app.test",
+      pulseDot: false,
+      headerActionKind: "cancel-pick",
+      headerActionLabel: "Cancel pick",
+    });
+
+    expect(
+      deriveHeaderPill({
+        ...emptyBase,
+        session: { ...armed, state: "PAUSED_NEEDS_REARM" },
+      }),
+    ).toEqual({
+      tone: "paused",
+      prefix: "Paused",
+      hostMono: "app.test",
+      pulseDot: false,
+    });
+
+    expect(
+      deriveHeaderPill({
+        ...emptyBase,
+        session: { ...armed, state: "STOPPED" },
+      }),
+    ).toEqual({
+      tone: "neutral",
+      prefix: "Stopped",
+      hostMono: "app.test",
+      pulseDot: false,
+      headerActionKind: "clear",
+      headerActionLabel: "Clear",
+    });
+
+    // Contextual alert states (S8, S14, S18, S19) keep recording pill intact in R1 header
+    expect(
+      deriveHeaderPill({
+        ...emptyBase,
+        session: armed,
+        annotatorDegraded: true,
+        transientNotice: { code: "S8_COPY_REJECTED", message: "Couldn't copy" },
+      }),
+    ).toEqual({
+      tone: "recording",
+      prefix: "Recording",
+      hostMono: "app.test",
+      pulseDot: true,
+      headerActionKind: "stop",
+      headerActionLabel: "Stop",
+    });
   });
 });

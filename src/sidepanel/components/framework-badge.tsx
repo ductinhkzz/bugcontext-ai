@@ -51,14 +51,14 @@ export function FrameworkBadge({ framework }: FrameworkBadgeProps) {
     <section
       data-testid="framework-badge"
       aria-label="Framework context"
-      className="mt-2 max-h-[120px] overflow-y-auto rounded-[10px] border border-border-strong bg-surface px-3 py-2 text-[12px] leading-4 text-text contrast-border"
+      className="mt-2 max-h-[120px] overflow-y-auto rounded-[12px] border border-border-subtle bg-surface px-3 py-2 text-[12px] leading-4 text-text"
     >
       <div className="flex flex-wrap items-center gap-1.5 font-semibold">
-        <span className="rounded bg-bg px-1.5 py-0.5 font-mono text-[11px] text-accent border border-border-strong">
+        <span className="rounded-[6px] border border-border-subtle bg-surface-interactive px-1.5 py-0.5 font-mono text-[11px] text-accent">
           {summary.headline}
         </span>
         {summary.nextLabel ? (
-          <span className="rounded bg-bg px-1.5 py-0.5 font-mono text-[11px] text-text border border-border-strong">
+          <span className="rounded-[6px] border border-border-subtle bg-surface-interactive px-1.5 py-0.5 font-mono text-[11px] text-text">
             {summary.nextLabel}
           </span>
         ) : null}

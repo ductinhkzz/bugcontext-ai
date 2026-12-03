@@ -1,7 +1,7 @@
-# BugContext AI (v1.1.0) — Chrome Web Store Privacy & Permission Justifications
+# BugContext AI (v1.2.0) — Chrome Web Store Privacy & Permission Justifications
 
 > Canonical Privacy Policy URL: `https://bugcontext.dev/privacy`
-> Target Package: `BugContext AI` v1.1.0 (`manifest_version: 3`)
+> Target Package: `BugContext AI` v1.2.0 (`manifest_version: 3`)
 
 ---
 
@@ -19,7 +19,7 @@ Grants temporary, user-invoked access solely to the currently active browser tab
 
 ### `scripting`
 
-Injects the extension's packaged, self-contained local scripts into the user-armed active tab on demand: `capture-main.js` (MAIN-world hook that captures 4xx/5xx `fetch`/`XHR` failures, console errors, and unhandled promise rejections with at-source secret redaction), `capture-isolated.js` (ISOLATED-world semantic DOM step recorder and element picker overlay), and `framework-probe.js` (v1.1.0 read-only MAIN-world probe injected only on element pick when enabled to inspect React, Next.js, or Vue component chains and state key names only — never prop or state values). No remote scripts are ever downloaded or executed.
+Injects the extension's packaged, self-contained local scripts into the user-armed active tab on demand: `capture-main.js` (MAIN-world hook that captures 4xx/5xx `fetch`/`XHR` failures, console errors, and unhandled promise rejections with at-source secret redaction), `capture-isolated.js` (ISOLATED-world semantic DOM step recorder and element picker overlay), and `framework-probe.js` (read-only MAIN-world probe injected only on element pick when enabled to inspect React, Next.js, or Vue component chains and state key names only — never prop or state values). No remote scripts are ever downloaded or executed.
 
 ### `sidePanel`
 
@@ -43,7 +43,7 @@ Stores active capture sessions (repro steps, redacted failure summaries, framewo
 
 - **Data Collection Declaration:** BugContext AI **does not collect, transmit, store remotely, or sell any user data**.
 - **Categories (all "No / Not Collected"):** Personally identifiable information, health information, financial/payment information, authentication information, personal communications, location, web history, user activity, and website content are processed strictly locally in browser memory on user gesture and never leave the user's device unless the user manually pastes or exports them.
-- **Burned-In Image Redaction (v1.1.0):** Any blur/pixelate redaction regions drawn in the Side Panel annotator are permanently flattened into the exported image pixels (solid opaque fill for regions smaller than 24 px; >= 12 px mosaic blocks otherwise), and the unredacted base screenshot is dropped from RAM after export or session clear.
+- **Burned-In Image Redaction:** Any blur/pixelate redaction regions drawn in the Side Panel annotator are permanently flattened into the exported image pixels (solid opaque fill for regions smaller than 24 px; >= 12 px mosaic blocks otherwise), and the unredacted base screenshot is dropped from RAM after export or session clear.
 
 ---
 

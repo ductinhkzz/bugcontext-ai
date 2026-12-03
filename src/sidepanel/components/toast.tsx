@@ -19,7 +19,7 @@ export function Toast({ toast, onDismiss }: ToastProps) {
     <div
       data-testid="toast"
       role="status"
-      className="fixed bottom-[176px] left-3 right-3 z-30 flex min-h-[48px] items-center justify-between gap-2 rounded-[10px] border border-border-strong bg-redact-fill px-3 py-2 text-[13px] font-medium text-redact-text contrast-border"
+      className="fixed bottom-[104px] left-3 right-3 z-30 flex min-h-[48px] items-center justify-between gap-2 rounded-[12px] border border-border-subtle bg-redact-fill px-3 py-2 text-[13px] font-medium text-redact-text"
     >
       <span className="min-w-0 flex-1">{toast.message}</span>
 
@@ -28,7 +28,7 @@ export function Toast({ toast, onDismiss }: ToastProps) {
           <button
             type="button"
             onClick={toast.onAction}
-            className="flex h-[48px] min-w-[48px] items-center justify-center rounded-[8px] border border-border-strong bg-accent px-3 text-[12px] font-semibold text-on-accent"
+            className="flex h-[48px] min-w-[48px] items-center justify-center rounded-[8px] bg-accent px-3 text-[12px] font-semibold text-on-accent"
           >
             {toast.actionLabel}
           </button>

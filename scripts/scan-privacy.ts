@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 
 const REPO_ROOT = path.resolve(import.meta.dir, "..");
@@ -8,7 +8,16 @@ interface Violation {
   readonly reason: string;
 }
 
+const GOOGLE_FONTS_RE = /fonts\.googleapis|fonts\.gstatic/i;
+const EXTERNAL_CSS_IMPORT_RE = /@import\s+(?:url\s*\(\s*)?["']?\s*(?:https?:)?\/\//i;
+const EXTERNAL_CSS_URL_RE = /url\s*\(\s*["']?\s*(?:https?:)?\/\//i;
+const EXTERNAL_LINK_HREF_RE = /<link\b[^>]*\bhref\s*=\s*["']\s*(?:https?:)?\/\//i;
+const RAW_HEX_RE = /(?<![\w&])#[0-9a-fA-F]{3,8}\b/;
+
 function walkFiles(dir: string, exts: readonly string[]): string[] {
+  if (!existsSync(dir)) {
+    return [];
+  }
   const out: string[] = [];
   for (const entry of readdirSync(dir)) {
     const full = path.join(dir, entry);
@@ -30,9 +39,31 @@ function stripCommentsAndStrings(source: string): string {
   return stripComments(source).replace(/(["'`])(?:\\.|(?!\1)[^\\\n])*\1/g, '""');
 }
 
+function scanFontAndExternalCss(
+  rel: string,
+  raw: string,
+  violations: Violation[],
+  checkLinkHref = false,
+): void {
+  if (GOOGLE_FONTS_RE.test(raw)) {
+    violations.push({ file: rel, reason: "Forbidden Google Fonts CDN reference" });
+  }
+  if (EXTERNAL_CSS_IMPORT_RE.test(raw)) {
+    violations.push({ file: rel, reason: "Forbidden external CSS @import URL" });
+  }
+  if (EXTERNAL_CSS_URL_RE.test(raw)) {
+    violations.push({ file: rel, reason: "Forbidden external CSS url() reference" });
+  }
+  if (checkLinkHref && EXTERNAL_LINK_HREF_RE.test(raw)) {
+    violations.push({ file: rel, reason: "Forbidden external <link> resource URL" });
+  }
+}
+
 export function runPrivacyScan(rootDir = REPO_ROOT): Violation[] {
   const violations: Violation[] = [];
   const srcDir = path.join(rootDir, "src");
+  const sidepanelDir = path.join(srcDir, "sidepanel");
+  const sidepanelHtmlPath = path.join(rootDir, "sidepanel.html");
   const legalDir = path.join(rootDir, "legal-site");
 
   const srcFiles = walkFiles(srcDir, [".ts", ".tsx"]);
@@ -88,17 +119,37 @@ export function runPrivacyScan(rootDir = REPO_ROOT): Violation[] {
     }
   }
 
-  try {
-    const legalFiles = walkFiles(legalDir, [".html", ".css"]);
-    for (const file of legalFiles) {
-      const raw = readFileSync(file, "utf8");
-      const rel = path.relative(rootDir, file);
-      if (/data-ad-container|adsbygoogle|googlesyndication|fonts\.googleapis/i.test(raw)) {
-        violations.push({ file: rel, reason: "Forbidden ad or external font in M1 legal-site/" });
+  if (existsSync(sidepanelHtmlPath)) {
+    const rawHtml = readFileSync(sidepanelHtmlPath, "utf8");
+    scanFontAndExternalCss("sidepanel.html", rawHtml, violations, true);
+  }
+
+  const sidepanelFiles = walkFiles(sidepanelDir, [".ts", ".tsx", ".css"]);
+  for (const file of sidepanelFiles) {
+    const raw = readFileSync(file, "utf8");
+    const rel = path.relative(rootDir, file);
+    scanFontAndExternalCss(rel, raw, violations);
+
+    if (file.endsWith(".tsx")) {
+      const code = stripComments(raw);
+      if (RAW_HEX_RE.test(code)) {
+        violations.push({
+          file: rel,
+          reason: "Forbidden raw hex color literal in src/sidepanel/**/*.tsx; use CSS tokens",
+        });
       }
     }
-  } catch {
-    // legal-site optional during isolated unit runs
+  }
+
+  const legalFiles = walkFiles(legalDir, [".html", ".css"]);
+  for (const file of legalFiles) {
+    const raw = readFileSync(file, "utf8");
+    const rel = path.relative(rootDir, file);
+    if (
+      /data-ad-container|adsbygoogle|googlesyndication|fonts\.googleapis|fonts\.gstatic/i.test(raw)
+    ) {
+      violations.push({ file: rel, reason: "Forbidden ad or external font in M1 legal-site/" });
+    }
   }
 
   return violations;

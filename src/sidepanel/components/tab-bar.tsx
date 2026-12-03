@@ -54,31 +54,31 @@ export function TabBar({
 
   const tabs: ReadonlyArray<{
     readonly id: PanelTabId;
-    readonly shortLabel: string;
+    readonly label: string;
     readonly count?: number;
     readonly ariaLabel: string;
   }> = [
     {
       id: "steps",
-      shortLabel: "Steps",
+      label: "Steps",
       count: stepsCount,
       ariaLabel: `Steps, ${stepsCount} captured`,
     },
     {
       id: "network",
-      shortLabel: "Net",
+      label: "Network",
       count: networkCount,
       ariaLabel: `Network, ${networkCount} failures`,
     },
     {
       id: "console",
-      shortLabel: "Con",
+      label: "Console",
       count: consoleCount,
       ariaLabel: `Console, ${consoleCount} issues`,
     },
     {
       id: "preview",
-      shortLabel: "Preview",
+      label: "Preview",
       ariaLabel: hasScreenshot ? "Preview, screenshot ready" : "Preview",
     },
   ];
@@ -88,7 +88,7 @@ export function TabBar({
       role="tablist"
       aria-label="Bug context sections"
       onKeyDown={handleKeyDown}
-      className="grid h-[48px] shrink-0 grid-cols-4 border-b border-border-strong bg-bg contrast-border"
+      className="grid h-[40px] shrink-0 grid-cols-4 items-center gap-1 border-b border-border-subtle bg-surface px-1.5 min-[360px]:px-2"
     >
       {tabs.map((tab) => {
         const selected = activeTab === tab.id;
@@ -107,15 +107,18 @@ export function TabBar({
             aria-label={tab.ariaLabel}
             tabIndex={selected ? 0 : -1}
             onClick={() => onSelectTab(tab.id)}
-            className={`relative flex h-[48px] min-w-[72px] items-center justify-center gap-1 px-1 text-[13px] font-semibold transition-opacity ${
-              selected ? "text-accent" : "text-text-muted hover:text-text"
+            className={`flex h-[36px] min-w-0 items-center justify-center gap-1 rounded-[6px] px-1 min-[360px]:px-2 text-[12px] font-semibold transition-colors ${
+              selected
+                ? "bg-surface-interactive text-text"
+                : "text-text-muted hover:bg-surface-hover hover:text-text"
             }`}
           >
-            <span className="truncate">{tab.shortLabel}</span>
+            <span className="truncate">{tab.label}</span>
             {tab.count !== undefined ? (
               <span
+                data-testid={`counter-${tab.id}`}
                 aria-hidden={tab.count === 0}
-                className={`tabular-nums min-w-[20px] rounded-full border border-border-strong bg-surface px-1.5 py-0.5 text-center text-[11px] font-semibold leading-none text-text ${
+                className={`tabular-nums min-w-[20px] shrink-0 rounded-full bg-surface-hover px-1.5 py-0.5 text-center text-[11px] font-semibold leading-none text-text ${
                   tab.count > 0 ? "" : "invisible"
                 }`}
               >
@@ -128,12 +131,6 @@ export function TabBar({
                 className={`inline-block h-2 w-2 shrink-0 rounded-full bg-success ${
                   hasScreenshot ? "" : "invisible"
                 }`}
-              />
-            ) : null}
-            {selected ? (
-              <span
-                aria-hidden="true"
-                className="absolute inset-x-2 bottom-0 h-[3px] rounded-t bg-accent"
               />
             ) : null}
           </button>

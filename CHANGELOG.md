@@ -4,6 +4,24 @@ All notable changes to **BugContext AI** (`bugcontext-ai`) are documented in thi
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.2.0] - 2026-12-03
+
+### Added
+
+- **Dark Tonal Elevation & Local Typography (`src/sidepanel/styles/tokens.css`, `public/fonts/`)**:
+  - Replaced `1px solid` wireframe boxes with dark-first tonal elevation (`#0B0F17` base, `#121824` surface, `#1A2233` interactive, `rgba(255, 255, 255, 0.06)` hairlines) while preserving light, `prefers-contrast: more`, and `forced-colors: active` themes.
+  - Bundled Latin-subset `Inter` and `JetBrains Mono` `.woff2` fonts locally (`<= 90 KB` raw) with `font-display: optional` and `<link rel="preload">` for `CLS === 0` and zero CDN requests.
+- **Unified Empty State & Playwright Split Menu (`src/sidepanel/components/`)**:
+  - Added `UnifiedEmptyState` combining quick `Pick Element` / `Screenshot` actions with `⌘↵` copy-prompt guidance.
+  - Added callback-only `PlaywrightCopyMenu` split trigger with out-of-flow `role="menu"` preserving lazy `playwright-spec` chunk isolation.
+
+### Changed
+
+- **Compact 184px Side Panel Chrome (`src/sidepanel/components/`)**:
+  - Consolidated fixed chrome to `184px` nominal height (`48px` `PanelHeader` with inline live status pill, `40px` `TabBar` segmented tabs with inline `counter-*` badges, `96px` 2-row `ActionFooter` with `40px` Utility Bar + `56px` Action Dock).
+  - Made `StatusStrip` (`R1b`, `40px`) conditional on contextual alert states (`S8`, `S10`–`S15`, `S18`, `S19`) while preserving single-instance `data-testid="status-strip"` and `CLS === 0`.
+  - Synced `1.2.0` across `package.json`, `public/manifest.json`, `src/contracts/version.ts`, `legal-site/`, and `store-assets/` with unchanged MV3 permissions (`activeTab`, `scripting`, `sidePanel`, `storage`), empty `host_permissions`, and `$0/month` local-only architecture.
+
 ## [1.1.0] - 2026-12-02
 
 ### Added

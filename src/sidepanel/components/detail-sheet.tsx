@@ -54,7 +54,7 @@ export function DetailSheet({
 
   return (
     <div
-      className="fixed inset-0 z-40 flex items-end bg-black/50"
+      className="fixed inset-0 z-40 flex items-end bg-black/55"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -65,9 +65,9 @@ export function DetailSheet({
         aria-modal="true"
         aria-labelledby="detail-sheet-title"
         data-testid="detail-sheet"
-        className="flex max-h-[82vh] w-full flex-col rounded-t-[12px] border-t border-border-strong bg-bg text-text contrast-border"
+        className="flex max-h-[82vh] w-full flex-col rounded-t-[12px] border-t border-border-subtle bg-surface text-text"
       >
-        <div className="flex h-[56px] shrink-0 items-center justify-between border-b border-border-strong px-4 contrast-border">
+        <div className="flex h-[56px] shrink-0 items-center justify-between border-b border-border-subtle px-4">
           <h2 id="detail-sheet-title" className="truncate text-[14px] font-semibold">
             {selected.kind === "step"
               ? `Step #${selected.item.seq} · ${selected.item.kind}`
@@ -80,7 +80,7 @@ export function DetailSheet({
             type="button"
             onClick={onClose}
             aria-label="Close details"
-            className="flex h-[48px] w-[48px] items-center justify-center rounded-[10px] border border-border-strong bg-surface text-text contrast-border"
+            className="flex h-[48px] w-[48px] items-center justify-center rounded-[8px] border border-border-subtle bg-surface-interactive text-text transition-colors hover:bg-surface-hover"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -91,7 +91,7 @@ export function DetailSheet({
             <>
               <div>
                 <p className="text-[12px] font-semibold text-text-muted">Primary selector</p>
-                <p className="mt-1 break-all rounded-[8px] border border-border-strong bg-surface p-2 font-mono text-[12px]">
+                <p className="mt-1 break-all rounded-[8px] border border-border-subtle bg-bg p-2.5 font-mono text-[12px]">
                   {selected.item.target.primary}
                 </p>
               </div>
@@ -100,7 +100,10 @@ export function DetailSheet({
                   <p className="text-[12px] font-semibold text-text-muted">Fallbacks</p>
                   <ul className="mt-1 space-y-1 font-mono text-[12px]">
                     {selected.item.target.fallbacks.map((fb) => (
-                      <li key={fb} className="break-all rounded bg-surface px-2 py-1">
+                      <li
+                        key={fb}
+                        className="break-all rounded-[8px] border border-border-subtle bg-bg px-2.5 py-1.5"
+                      >
                         {fb}
                       </li>
                     ))}
@@ -131,7 +134,7 @@ export function DetailSheet({
             <>
               <div>
                 <p className="text-[12px] font-semibold text-text-muted">Redacted URL</p>
-                <p className="mt-1 break-all rounded-[8px] border border-border-strong bg-surface p-2 font-mono text-[12px]">
+                <p className="mt-1 break-all rounded-[8px] border border-border-subtle bg-bg p-2.5 font-mono text-[12px]">
                   {renderRedactedText(selected.item.url)}
                 </p>
               </div>
@@ -148,7 +151,7 @@ export function DetailSheet({
               {Object.keys(selected.item.correlation).length > 0 ? (
                 <div>
                   <p className="text-[12px] font-semibold text-text-muted">Correlation headers</p>
-                  <div className="mt-1 space-y-1 rounded-[8px] border border-border-strong bg-surface p-2 font-mono text-[12px]">
+                  <div className="mt-1 space-y-1 rounded-[8px] border border-border-subtle bg-bg p-2.5 font-mono text-[12px]">
                     {Object.entries(selected.item.correlation).map(([k, v]) => (
                       <div key={k} className="break-all">
                         <span className="font-semibold">{k}:</span> {renderRedactedText(v)}
@@ -160,7 +163,7 @@ export function DetailSheet({
               {selected.item.requestBody ? (
                 <div>
                   <p className="text-[12px] font-semibold text-text-muted">Request body</p>
-                  <pre className="mt-1 whitespace-pre-wrap break-all rounded-[8px] border border-border-strong bg-surface p-2 font-mono text-[12px]">
+                  <pre className="mt-1 whitespace-pre-wrap break-all rounded-[8px] border border-border-subtle bg-bg p-2.5 font-mono text-[12px]">
                     {renderRedactedText(selected.item.requestBody)}
                   </pre>
                 </div>
@@ -168,7 +171,7 @@ export function DetailSheet({
               {selected.item.responseBody ? (
                 <div>
                   <p className="text-[12px] font-semibold text-text-muted">Response body</p>
-                  <pre className="mt-1 whitespace-pre-wrap break-all rounded-[8px] border border-border-strong bg-surface p-2 font-mono text-[12px]">
+                  <pre className="mt-1 whitespace-pre-wrap break-all rounded-[8px] border border-border-subtle bg-bg p-2.5 font-mono text-[12px]">
                     {renderRedactedText(selected.item.responseBody)}
                   </pre>
                 </div>
@@ -182,7 +185,7 @@ export function DetailSheet({
             <>
               {selected.item.level === "rejection" ? (
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="rounded border border-border-strong bg-danger-bg px-1.5 py-0.5 text-[11px] font-bold uppercase tracking-wide text-danger">
+                  <span className="rounded-[6px] border border-border-subtle bg-danger-bg px-1.5 py-0.5 text-[11px] font-bold uppercase tracking-wide text-danger">
                     REJECTION
                   </span>
                   {selected.item.rejection?.name ? (
@@ -197,14 +200,14 @@ export function DetailSheet({
               ) : null}
               <div>
                 <p className="text-[12px] font-semibold text-text-muted">Normalized message</p>
-                <p className="mt-1 break-words rounded-[8px] border border-border-strong bg-surface p-2 font-mono text-[12px]">
+                <p className="mt-1 break-words rounded-[8px] border border-border-subtle bg-bg p-2.5 font-mono text-[12px]">
                   {renderRedactedText(selected.item.message)}
                 </p>
               </div>
               {selected.item.topFrames.length > 0 ? (
                 <div>
                   <p className="text-[12px] font-semibold text-text-muted">Top stack frames</p>
-                  <ul className="mt-1 space-y-1 rounded-[8px] border border-border-strong bg-surface p-2 font-mono text-[12px]">
+                  <ul className="mt-1 space-y-1 rounded-[8px] border border-border-subtle bg-bg p-2.5 font-mono text-[12px]">
                     {selected.item.topFrames.map((frame) => (
                       <li key={frame} className="break-all">
                         {renderRedactedText(frame)}
@@ -222,11 +225,11 @@ export function DetailSheet({
           )}
         </div>
 
-        <div className="border-t border-border-strong p-3 contrast-border">
+        <div className="border-t border-border-subtle p-3">
           <button
             type="button"
             onClick={() => onCopyItem(serializeDetailForCopy(selected))}
-            className="flex h-[48px] w-full items-center justify-center gap-2 rounded-[10px] border border-border-strong bg-accent text-[14px] font-semibold text-on-accent"
+            className="flex h-[48px] w-full items-center justify-center gap-2 rounded-[8px] bg-accent text-[14px] font-semibold text-on-accent"
           >
             <Copy className="h-4 w-4" aria-hidden="true" />
             <span>Copy this item</span>

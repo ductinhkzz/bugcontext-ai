@@ -2,6 +2,7 @@ import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { expect } from "@playwright/test";
 import type { CaptureSession } from "@/contracts";
+import { EXTENSION_VERSION } from "@/contracts/version";
 import {
   findActiveNormalTabId,
   launchExtensionContext,
@@ -38,9 +39,9 @@ async function renderFramedScreenshot(
         width: 1280px;
         height: 800px;
         overflow: hidden;
-        background: linear-gradient(135deg, #0B1020 0%, #131D38 100%);
+        background: linear-gradient(135deg, #0b0f17 0%, #121824 100%);
         font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-        color: #F3F4F6;
+        color: #f8fafc;
         display: flex;
         flex-direction: column;
         padding: 20px 24px;
@@ -60,9 +61,9 @@ async function renderFramedScreenshot(
         font-weight: 700;
       }
       .pill {
-        border: 1px solid #86EFAC;
-        color: #86EFAC;
-        background: #151B2E;
+        border: 1px solid rgba(74, 222, 128, 0.35);
+        color: #4ade80;
+        background: #10281e;
         border-radius: 999px;
         padding: 4px 12px;
         font-size: 12px;
@@ -70,38 +71,38 @@ async function renderFramedScreenshot(
       }
       .caption {
         font-size: 14px;
-        color: #CBD5E1;
+        color: #94a3b8;
       }
       .window {
         flex: 1;
         border-radius: 12px;
-        border: 1px solid #334155;
-        background: #0F172A;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        background: #0b0f17;
         overflow: hidden;
         display: flex;
         flex-direction: column;
       }
       .chrome-bar {
         height: 34px;
-        background: #1E293B;
-        border-bottom: 1px solid #334155;
+        background: #121824;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.06);
         display: flex;
         align-items: center;
         padding: 0 14px;
         gap: 10px;
         font-size: 12px;
-        color: #CBD5E1;
+        color: #94a3b8;
       }
       .dots { display: flex; gap: 6px; }
-      .dot { width: 10px; height: 10px; border-radius: 50%; background: #475569; }
+      .dot { width: 10px; height: 10px; border-radius: 50%; background: #334155; }
       .url {
         flex: 1;
-        background: #0F172A;
+        background: #0b0f17;
         border-radius: 6px;
         padding: 4px 10px;
         font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
         font-size: 11px;
-        color: #E2E8F0;
+        color: #f8fafc;
       }
       .workspace {
         flex: 1;
@@ -116,8 +117,8 @@ async function renderFramedScreenshot(
         background: #ffffff;
       }
       .pane-panel {
-        border-left: 1px solid #334155;
-        background: #0F172A;
+        border-left: 1px solid rgba(255, 255, 255, 0.06);
+        background: #0b0f17;
       }
       img {
         display: block;
@@ -131,7 +132,7 @@ async function renderFramedScreenshot(
   <body>
     <div class="top">
       <div class="brand">
-        <span>BugContext AI v1.1.0</span>
+        <span>BugContext AI v${EXTENSION_VERSION}</span>
         <span class="caption">${args.caption}</span>
       </div>
       <div class="pill">100% Local · Zero chrome.debugger · Zero &lt;all_urls&gt;</div>
@@ -300,7 +301,7 @@ export async function captureStoreScreenshots(): Promise<void> {
       args: {
         appShotB64,
         panelShotB64: (await panelPage.screenshot({ type: "png" })).toString("base64"),
-        caption: "5. Minimal MV3 permissions, opt-in Playwright export & local-only trust bar",
+        caption: "5. Minimal MV3 permissions, opt-in Playwright export & dark tonal UI",
         urlLabel: "https://bugcontext.dev/privacy",
       },
       outPath: path.join(SCREENSHOTS_DIR, "05-trust-and-settings.png"),

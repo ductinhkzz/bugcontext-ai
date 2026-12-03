@@ -3,6 +3,7 @@ import path from "node:path";
 import { unzipSync } from "fflate";
 import { EXTENSION_VERSION } from "../src/contracts/version";
 import { collectDistEntries, ZIP_MAX_BYTES } from "./build-cws-zip";
+import { validateFontBundle } from "./check-budgets";
 
 const REPO_ROOT = path.resolve(import.meta.dir, "..");
 
@@ -87,6 +88,11 @@ export function verifyCwsZip(repoRoot = REPO_ROOT): CwsZipVerificationResult {
   }
   if (!zipKeys.some((k) => /^assets\/playwright-spec-.*\.js$/.test(k))) {
     errors.push("Lazy chunk assets/playwright-spec-*.js missing from dist-cws.zip.");
+  }
+
+  const fontCheck = validateFontBundle(zipEntries);
+  for (const fontErr of fontCheck.errors) {
+    errors.push(fontErr);
   }
 
   return {

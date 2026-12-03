@@ -21,12 +21,12 @@ export function DiagnosticsDisclosure({ health, onCopyDiagnostics }: Diagnostics
   };
 
   return (
-    <div className="rounded-[10px] border border-border-strong bg-surface p-2 contrast-border">
+    <div className="rounded-[10px] border border-border-subtle bg-bg p-2">
       <button
         type="button"
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
-        className="flex h-[48px] w-full items-center justify-between px-2 text-[14px] font-semibold text-text"
+        className="flex h-[48px] min-w-[48px] w-full items-center justify-between rounded-[8px] px-2 text-[14px] font-semibold text-text transition-colors hover:bg-surface-hover"
       >
         <span>Diagnostics</span>
         {open ? (
@@ -37,7 +37,7 @@ export function DiagnosticsDisclosure({ health, onCopyDiagnostics }: Diagnostics
       </button>
 
       {open ? (
-        <div className="space-y-2 border-t border-border-strong px-2 pt-2 text-[12px]">
+        <div className="space-y-2 border-t border-border-subtle px-2 pt-2 text-[12px]">
           <dl className="grid grid-cols-2 gap-1.5 text-text-muted">
             <div>
               <dt>Captured</dt>
@@ -58,7 +58,7 @@ export function DiagnosticsDisclosure({ health, onCopyDiagnostics }: Diagnostics
           </dl>
 
           {summary.recentErrors.length > 0 ? (
-            <ul className="max-h-32 space-y-1 overflow-y-auto rounded bg-bg p-2 font-mono text-[11px]">
+            <ul className="max-h-32 space-y-1 overflow-y-auto rounded-[8px] border border-border-subtle bg-surface p-2 font-mono text-[11px]">
               {summary.recentErrors.map((err, idx) => (
                 <li key={`${err.at}-${idx}`} className="break-words">
                   [{err.code}] {err.message}
@@ -72,7 +72,7 @@ export function DiagnosticsDisclosure({ health, onCopyDiagnostics }: Diagnostics
           <button
             type="button"
             onClick={() => onCopyDiagnostics(JSON.stringify(summary, null, 2))}
-            className="flex h-[48px] w-full items-center justify-center gap-1.5 rounded-[10px] border border-border-strong bg-bg text-[13px] font-semibold text-text contrast-border"
+            className="flex h-[48px] min-w-[48px] w-full items-center justify-center gap-1.5 rounded-[8px] border border-border-subtle bg-surface-interactive text-[13px] font-semibold text-text transition-colors hover:bg-surface-hover"
           >
             <Copy className="h-4 w-4" aria-hidden="true" />
             <span>Copy diagnostics</span>

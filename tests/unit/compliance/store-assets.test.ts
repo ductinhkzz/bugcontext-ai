@@ -75,10 +75,33 @@ describe("Chrome Web Store assets & compliance", () => {
     }
 
     expect(justifications).toContain("does not collect, transmit, store remotely, or sell");
+    expect(justifications).toContain(`v${EXTENSION_VERSION}`);
     expect(legalPrivacy).toContain(
       "does not collect, transmit,\n            store remotely, or sell",
     );
+    expect(legalPrivacy).toContain(`v${EXTENSION_VERSION}`);
     expect(justifications).toContain("unsafe-eval");
+  });
+
+  test("CHANGELOG.md and legal-site pages are synced to EXTENSION_VERSION with zero stale v1.1.0", () => {
+    const changelog = readFileSync(path.join(REPO_ROOT, "CHANGELOG.md"), "utf8");
+    expect(changelog).toContain(`## [${EXTENSION_VERSION}]`);
+
+    for (const relPath of [
+      "legal-site/index.html",
+      "legal-site/about/index.html",
+      "legal-site/privacy/index.html",
+      "legal-site/terms/index.html",
+      "legal-site/contact/index.html",
+      "store-assets/listing.md",
+      "store-assets/privacy-justifications.md",
+      "store-assets/marquee-1280x800.svg",
+      "store-assets/small-tile-440x280.svg",
+    ]) {
+      const content = readFileSync(path.join(REPO_ROOT, relPath), "utf8");
+      expect(content).toContain(EXTENSION_VERSION.slice(0, 3));
+      expect(content).not.toContain("1.1.0");
+    }
   });
 
   test("store-assets PNG tiles and 1-5 screenshots have exact required pixel dimensions", () => {

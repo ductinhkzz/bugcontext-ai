@@ -25,7 +25,7 @@ export function NetworkRow({ failure, index, onSelect }: NetworkRowProps) {
       type="button"
       data-testid={`row-network-${index + 1}`}
       onClick={() => onSelect(failure)}
-      className="flex h-[56px] w-full shrink-0 items-center justify-between gap-2 border-b border-border-strong bg-bg px-3 text-left hover:bg-surface min-[360px]:px-4 contrast-border"
+      className="flex h-[56px] w-full shrink-0 items-center justify-between gap-2 border-b border-border-subtle bg-bg px-3 text-left transition-colors hover:bg-surface min-[360px]:px-4"
     >
       <div className="flex min-w-0 flex-1 items-center gap-2">
         <span className="shrink-0 font-mono text-[12px] font-semibold text-text">
@@ -38,11 +38,11 @@ export function NetworkRow({ failure, index, onSelect }: NetworkRowProps) {
 
       <div className="flex shrink-0 items-center gap-1.5">
         {failure.source === "backfill" ? (
-          <span className="rounded-full border border-border-strong bg-surface px-1.5 py-0.5 text-[11px] font-medium text-text-muted">
+          <span className="rounded-full border border-border-subtle bg-surface-interactive px-1.5 py-0.5 text-[11px] font-medium text-text-muted">
             backfill
           </span>
         ) : null}
-        <span className="tabular-nums rounded-full bg-danger-bg px-2 py-0.5 text-[12px] font-semibold text-danger border border-danger">
+        <span className="tabular-nums rounded-full border border-border-subtle bg-danger-bg px-2 py-0.5 text-[12px] font-semibold text-danger">
           {failure.status === 0 ? "ERR" : failure.status}
         </span>
         <span className="hidden min-[460px]:inline tabular-nums text-[12px] text-text-muted">

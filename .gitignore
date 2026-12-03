@@ -8,3 +8,5 @@ tests/fixtures/frameworks/**/node_modules/
 tests/fixtures/frameworks/**/dist/
 tests/spikes/fixtures/**/node_modules/
 **/.next/
+*.pem
+*.crx

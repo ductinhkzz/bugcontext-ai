@@ -6,7 +6,7 @@ export type ThemePreference = z.infer<typeof ThemePreferenceSchema>;
 
 export const ExtensionSettingsSchema = z.object({
   schemaVersion: z.literal(1).default(1),
-  theme: ThemePreferenceSchema.default("system"),
+  theme: ThemePreferenceSchema.default("dark"),
   stepLimit: z.number().int().min(10).max(100).default(30),
   tokenBudget: z.number().int().min(500).max(8000).default(2000),
   maskEmails: z.boolean().default(true),

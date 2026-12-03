@@ -1,12 +1,11 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import type { CaptureSession, ConsoleIssue, NetworkFailure, ReproStep } from "@/contracts";
 import type { PanelTabId } from "../state/panel-state";
-import { CoachCard } from "./coach-card";
 import { ConsoleRow } from "./console-row";
-import { EmptyStateCard } from "./empty-state-card";
 import { IdleInstructionCard } from "./idle-instruction-card";
 import { NetworkRow } from "./network-row";
 import { StepRow } from "./step-row";
+import { UnifiedEmptyState } from "./unified-empty-state";
 
 export type SelectedDetailItem =
   | { readonly kind: "step"; readonly item: ReproStep }
@@ -19,10 +18,14 @@ export interface CaptureListProps {
   readonly restrictedReason: boolean;
   readonly isArming: boolean;
   readonly isPicking: boolean;
-  readonly showCoachCard: boolean;
-  readonly onDismissCoach: () => void;
+  readonly isCapturing?: boolean;
+  readonly canInteractWithPage?: boolean;
+  readonly onQuickPick?: () => void;
+  readonly onQuickScreenshot?: () => void;
   readonly onSelectItem: (item: SelectedDetailItem) => void;
 }
+
+const NOOP = (): void => {};
 
 export function CaptureList({
   activeTab,
@@ -30,8 +33,10 @@ export function CaptureList({
   restrictedReason,
   isArming,
   isPicking,
-  showCoachCard,
-  onDismissCoach,
+  isCapturing = false,
+  canInteractWithPage = true,
+  onQuickPick = NOOP,
+  onQuickScreenshot = NOOP,
   onSelectItem,
 }: CaptureListProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -108,10 +113,14 @@ export function CaptureList({
         data-testid="capture-list"
         className="flex-1 min-h-[120px] overflow-y-auto"
       >
-        <EmptyStateCard
-          title="Can't capture this page"
-          body="Chrome blocks extensions on this page. Open your app in a normal tab and click the toolbar icon."
-        />
+        <section className="m-3 rounded-[12px] border border-border-subtle bg-surface p-4 min-[360px]:m-4">
+          <h2 className="text-[14px] font-semibold leading-5 text-text">
+            Can&apos;t capture this page
+          </h2>
+          <p className="mt-1.5 text-[13px] leading-5 text-text-muted">
+            Chrome blocks extensions on this page. Open your app in a normal tab.
+          </p>
+        </section>
       </div>
     );
   }
@@ -128,7 +137,7 @@ export function CaptureList({
         {[0, 1, 2].map((idx) => (
           <div
             key={idx}
-            className="flex h-[56px] items-center gap-2 border-b border-border-strong px-4 contrast-border"
+            className="flex h-[56px] items-center gap-2 border-b border-border-subtle px-4"
             aria-hidden="true"
           >
             <div className="h-3 w-8 rounded bg-surface" />
@@ -176,7 +185,7 @@ export function CaptureList({
               containerRef.current?.scrollTo({ top: 0, behavior: "auto" });
               setUnseenCount(0);
             }}
-            className="pointer-events-auto flex h-[48px] items-center rounded-full border border-border-strong bg-accent px-4 text-[13px] font-semibold text-on-accent"
+            className="pointer-events-auto flex h-[44px] items-center rounded-full border border-border-subtle bg-accent px-4 text-[13px] font-semibold text-on-accent"
           >
             {unseenCount} new ↑
           </button>
@@ -184,30 +193,14 @@ export function CaptureList({
       ) : null}
 
       {isEmpty ? (
-        <>
-          {activeTab === "steps" && showCoachCard ? <CoachCard onDismiss={onDismissCoach} /> : null}
-          {activeTab === "steps" ? (
-            <EmptyStateCard
-              title="Ready to capture"
-              body="Reproduce the bug on the page. We'll collect clicks, failed requests and console errors."
-              checklist={[
-                "Semantic DOM repro steps (passwords never read)",
-                "Redacted 4xx/5xx fetch & XHR failures",
-                "Deduplicated console errors and stack frames",
-              ]}
-            />
-          ) : activeTab === "network" ? (
-            <EmptyStateCard
-              title="No failed requests yet"
-              body="No failed requests yet. Only 4xx/5xx and network errors are captured."
-            />
-          ) : (
-            <EmptyStateCard
-              title="No console errors yet"
-              body="No console errors yet. Duplicates are merged into one row with a count."
-            />
-          )}
-        </>
+        <UnifiedEmptyState
+          tab={activeTab}
+          canInteractWithPage={canInteractWithPage}
+          isPicking={isPicking}
+          isCapturing={isCapturing}
+          onQuickPick={onQuickPick}
+          onQuickScreenshot={onQuickScreenshot}
+        />
       ) : activeTab === "steps" ? (
         stepsNewest.map((step) => (
           <StepRow

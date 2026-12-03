@@ -42,7 +42,7 @@ export async function renderStoreAssets(targets: readonly AssetTarget[] = TARGET
         deviceScaleFactor: 1,
       });
       await page.setContent(
-        `<!doctype html><html><body style="margin:0;padding:0;overflow:hidden;background:#0B1020;">${svgMarkup}</body></html>`,
+        `<!doctype html><html><body style="margin:0;padding:0;overflow:hidden;background:#0b0f17;">${svgMarkup}</body></html>`,
         { waitUntil: "load" },
       );
       const buffer = await page.screenshot({

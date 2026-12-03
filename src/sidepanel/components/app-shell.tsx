@@ -9,15 +9,16 @@ import { usePanelShortcuts } from "../hooks/use-panel-shortcuts";
 import { useSessionExtras } from "../hooks/use-session-extras";
 import { useSettings } from "../hooks/use-settings";
 import {
+  deriveHeaderPill,
   deriveStatusStrip,
   hasCapturedData,
+  isContextualAlertState,
   type PanelTabId,
   type StatusStripPresentation,
   type TransientNotice,
 } from "../state/panel-state";
 import { ActionFooter } from "./action-footer";
 import { CaptureList, type SelectedDetailItem } from "./capture-list";
-import { CounterTiles } from "./counter-tiles";
 import { DetailSheet } from "./detail-sheet";
 import { PanelHeader } from "./panel-header";
 import { PreviewPane } from "./preview-pane";
@@ -26,7 +27,6 @@ import { ShortcutsSheet } from "./shortcuts-sheet";
 import { StatusStrip } from "./status-strip";
 import { TabBar } from "./tab-bar";
 import { Toast, type ToastNotice } from "./toast";
-import { TrustBar } from "./trust-bar";
 
 export function AppShell() {
   const { settings, updateSettings } = useSettings();
@@ -190,19 +190,19 @@ export function AppShell() {
     return countRedactionTotal(session.health.redactionsByClass);
   }, [session]);
 
-  const status = useMemo(
-    () =>
-      deriveStatusStrip({
-        session,
-        restrictedReason,
-        isArming,
-        isPicking,
-        isCapturing,
-        isAnnotating,
-        quotaNoticeDismissed: quotaDismissed,
-        transientNotice,
-        promptDoc,
-      }),
+  const panelInput = useMemo(
+    () => ({
+      session,
+      restrictedReason,
+      isArming,
+      isPicking,
+      isCapturing,
+      isAnnotating,
+      annotatorDegraded,
+      quotaNoticeDismissed: quotaDismissed,
+      transientNotice,
+      promptDoc,
+    }),
     [
       session,
       restrictedReason,
@@ -210,11 +210,16 @@ export function AppShell() {
       isPicking,
       isCapturing,
       isAnnotating,
+      annotatorDegraded,
       quotaDismissed,
       transientNotice,
       promptDoc,
     ],
   );
+
+  const status = useMemo(() => deriveStatusStrip(panelInput), [panelInput]);
+  const pill = useMemo(() => deriveHeaderPill(panelInput), [panelInput]);
+  const isContextualAlert = isContextualAlertState(status.stateId);
 
   const hasData = hasCapturedData(session);
   const canInteractWithPage = Boolean(session && session.state === "ARMED" && !restrictedReason);
@@ -458,6 +463,10 @@ export function AppShell() {
       </div>
 
       <PanelHeader
+        status={status}
+        pill={pill}
+        isContextualAlert={isContextualAlert}
+        onHeaderAction={handleStatusAction}
         onOpenSettings={() => setSettingsOpen(true)}
         onOpenShortcuts={() => setShortcutsOpen(true)}
         settingsTriggerRef={settingsTriggerRef}
@@ -466,12 +475,6 @@ export function AppShell() {
 
       <main className="flex min-h-0 flex-1 flex-col overflow-hidden">
         <StatusStrip status={status} onAction={handleStatusAction} />
-
-        <CounterTiles
-          stepsCount={stepsCount}
-          networkCount={networkCount}
-          consoleCount={consoleCount}
-        />
 
         <TabBar
           activeTab={activeTab}
@@ -528,9 +531,11 @@ export function AppShell() {
             restrictedReason={restrictedReason}
             isArming={isArming}
             isPicking={isPicking}
-            showCoachCard={!settings.onboardingDismissed}
-            onDismissCoach={() => {
-              void updateSettings({ onboardingDismissed: true });
+            isCapturing={isCapturing}
+            canInteractWithPage={canInteractWithPage}
+            onQuickPick={handleTogglePick}
+            onQuickScreenshot={() => {
+              void handleTakeScreenshot();
             }}
             onSelectItem={(item) => {
               detailTriggerRef.current =
@@ -542,19 +547,21 @@ export function AppShell() {
       </main>
 
       <footer className="shrink-0">
-        <TrustBar redactionTotal={redactionTotal} />
         <ActionFooter
           canInteractWithPage={canInteractWithPage}
           hasData={hasData}
+          hasSteps={stepsCount > 0}
           isPicking={isPicking}
           isCapturing={isCapturing}
           copyDone={copyDone}
           copyRejected={status.stateId === "S8"}
+          redactionTotal={redactionTotal}
           estimatedTokens={promptDoc?.estimatedTokens ?? 0}
           tokenBudget={settings.tokenBudget}
           overBudget={promptDoc?.overBudget ?? false}
           includeScreenshot={includeScreenshot}
           hasScreenshot={Boolean(session?.screenshot)}
+          enablePlaywrightExport={settings.enablePlaywrightExport}
           onTogglePick={handleTogglePick}
           onCaptureScreenshot={() => {
             void handleTakeScreenshot();
@@ -566,6 +573,12 @@ export function AppShell() {
             void handleExportZip();
           }}
           onToggleIncludeScreenshot={() => setIncludeScreenshot((v) => !v)}
+          onTogglePlaywrightExport={() => {
+            void updateSettings({ enablePlaywrightExport: !settings.enablePlaywrightExport });
+          }}
+          onCopyPlaywright={() => {
+            void handleCopyPlaywright();
+          }}
         />
       </footer>
 

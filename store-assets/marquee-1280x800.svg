@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1280" height="800" viewBox="0 0 1280 800" role="img" aria-labelledby="marquee-title marquee-desc">
-  <title id="marquee-title">BugContext AI v1.1.0 — Local Bug Context for Cursor and Claude</title>
+  <title id="marquee-title">BugContext AI v1.2.0 — Local Bug Context for Cursor and Claude</title>
   <desc id="marquee-desc">Promotional marquee showing BugContext AI capturing local-first DOM repro steps, redacted 4xx/5xx network failures, framework state keys, and burned-in screenshot redaction inside Chrome Side Panel.</desc>
 
   <defs>
@@ -36,7 +36,7 @@
       <circle cx="24" cy="24" r="14" fill="none" stroke="#FFFFFF" stroke-width="2.5" />
       <circle cx="24" cy="24" r="5" fill="#86EFAC" />
       <text x="64" y="22" fill="#F3F4F6" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="22" font-weight="700">BugContext AI</text>
-      <text x="64" y="44" fill="#A8B3C7" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="13" font-weight="600">v1.1.0 · Chrome MV3 · Local-First</text>
+      <text x="64" y="44" fill="#A8B3C7" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="13" font-weight="600">v1.2.0 · Chrome MV3 · Local-First</text>
     </g>
 
     <!-- Local only badge -->
@@ -138,7 +138,7 @@
 
       <!-- Annotator Mini Legend -->
       <rect x="18" y="382" width="232" height="186" rx="10" fill="#F3F4F6" stroke="#6B7280" stroke-width="1" />
-      <text x="30" y="408" fill="#111827" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="13" font-weight="700">v1.1.0 Annotator Highlights</text>
+      <text x="30" y="408" fill="#111827" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="13" font-weight="700">v1.2.0 Annotator Highlights</text>
       <text x="30" y="434" fill="#4B5563" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="12">• Burned-in mosaic redaction</text>
       <text x="30" y="458" fill="#4B5563" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="12">• Linked step badges (1, 2)</text>
       <text x="30" y="482" fill="#4B5563" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="12">• Pen &amp; rectangle tools</text>
@@ -155,7 +155,7 @@
       <circle cx="24" cy="24" r="3" fill="#86EFAC" />
       <text x="40" y="29" fill="#F3F4F6" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="14" font-weight="700">BugContext AI</text>
       <rect x="242" y="13" width="48" height="22" rx="6" fill="#151B2E" stroke="#475569" stroke-width="1" />
-      <text x="252" y="28" fill="#A8B3C7" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="11">v1.1</text>
+      <text x="252" y="28" fill="#A8B3C7" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="11">v1.2</text>
 
       <!-- R2 Status Strip -->
       <rect x="12" y="46" width="282" height="36" rx="8" fill="#151B2E" stroke="#86EFAC" stroke-width="1" />

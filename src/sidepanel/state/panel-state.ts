@@ -19,7 +19,8 @@ export type PanelStatusId =
   | "S15"
   | "S16"
   | "S17"
-  | "S18";
+  | "S18"
+  | "S19";
 
 export type NoticeSeverity = "neutral" | "info" | "success" | "warn" | "danger";
 
@@ -49,9 +50,35 @@ export interface PanelDerivationInput {
   readonly isPicking: boolean;
   readonly isCapturing: boolean;
   readonly isAnnotating?: boolean | undefined;
+  readonly annotatorDegraded?: boolean | undefined;
   readonly quotaNoticeDismissed: boolean;
   readonly transientNotice: TransientNotice | null;
   readonly promptDoc: PromptDocument | null;
+}
+
+export interface HeaderPillPresentation {
+  readonly tone: "neutral" | "active" | "recording" | "paused" | "warn";
+  readonly prefix: string;
+  readonly hostMono?: string;
+  readonly pulseDot: boolean;
+  readonly headerActionKind?: "stop" | "clear" | "cancel-pick";
+  readonly headerActionLabel?: string;
+}
+
+const CONTEXTUAL_ALERT_STATES: ReadonlySet<PanelStatusId> = new Set<PanelStatusId>([
+  "S8",
+  "S10",
+  "S11",
+  "S12",
+  "S13",
+  "S14",
+  "S15",
+  "S18",
+  "S19",
+]);
+
+export function isContextualAlertState(stateId: PanelStatusId): boolean {
+  return CONTEXTUAL_ALERT_STATES.has(stateId);
 }
 
 export function extractHostname(rawUrl?: string): string {
@@ -118,15 +145,8 @@ export function deriveStatusStrip(input: PanelDerivationInput): StatusStripPrese
   }
 
   const session = input.session;
-  if (!session) {
-    return {
-      stateId: "S0",
-      label: "Not recording",
-      severity: "neutral",
-    };
-  }
 
-  if (input.isCapturing) {
+  if (session && input.isCapturing) {
     return {
       stateId: "S5",
       label: "Capturing…",
@@ -134,7 +154,7 @@ export function deriveStatusStrip(input: PanelDerivationInput): StatusStripPrese
     };
   }
 
-  if (input.isPicking) {
+  if (session && input.isPicking) {
     return {
       stateId: "S4",
       label: "Click an element on the page · Esc to cancel",
@@ -144,13 +164,29 @@ export function deriveStatusStrip(input: PanelDerivationInput): StatusStripPrese
     };
   }
 
-  if (input.isAnnotating) {
+  if (session && input.isAnnotating) {
     return {
       stateId: "S18",
       label: "Annotating · Redact regions burn in on export",
       severity: "info",
       actionKind: "done-annotate",
       actionLabel: "Done",
+    };
+  }
+
+  if (input.annotatorDegraded) {
+    return {
+      stateId: "S19",
+      label: "Annotator unavailable — screenshot and prompt unaffected",
+      severity: "warn",
+    };
+  }
+
+  if (!session) {
+    return {
+      stateId: "S0",
+      label: "Not recording",
+      severity: "neutral",
     };
   }
 
@@ -209,6 +245,84 @@ export function deriveStatusStrip(input: PanelDerivationInput): StatusStripPrese
     severity: "success",
     actionKind: "stop",
     actionLabel: "Stop",
+  };
+}
+
+export function deriveHeaderPill(input: PanelDerivationInput): HeaderPillPresentation {
+  if (input.restrictedReason) {
+    return {
+      tone: "warn",
+      prefix: "Restricted",
+      pulseDot: false,
+    };
+  }
+
+  if (input.isArming) {
+    return {
+      tone: "active",
+      prefix: "Starting…",
+      pulseDot: false,
+    };
+  }
+
+  const session = input.session;
+  if (!session) {
+    return {
+      tone: "neutral",
+      prefix: "Not recording",
+      pulseDot: false,
+    };
+  }
+
+  const hostMono = extractHostname(session.env.url);
+
+  if (input.isCapturing) {
+    return {
+      tone: "active",
+      prefix: "Capturing…",
+      hostMono,
+      pulseDot: false,
+    };
+  }
+
+  if (input.isPicking) {
+    return {
+      tone: "active",
+      prefix: "Picking…",
+      hostMono,
+      pulseDot: false,
+      headerActionKind: "cancel-pick",
+      headerActionLabel: "Cancel pick",
+    };
+  }
+
+  if (session.state === "PAUSED_NEEDS_REARM") {
+    return {
+      tone: "paused",
+      prefix: "Paused",
+      hostMono,
+      pulseDot: false,
+    };
+  }
+
+  if (session.state === "STOPPED") {
+    return {
+      tone: "neutral",
+      prefix: "Stopped",
+      hostMono,
+      pulseDot: false,
+      headerActionKind: "clear",
+      headerActionLabel: "Clear",
+    };
+  }
+
+  return {
+    tone: "recording",
+    prefix: "Recording",
+    hostMono,
+    pulseDot: true,
+    headerActionKind: "stop",
+    headerActionLabel: "Stop",
   };
 }
 

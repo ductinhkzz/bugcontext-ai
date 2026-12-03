@@ -123,11 +123,20 @@ test.describe("E2E Element Picker, Screenshot Highlight, Copy Prompt & .zip Expo
     // 3. Copy AI Prompt & verify clipboard contents
     await panelPage.bringToFront();
     await panelPage.getByTestId("btn-copy-prompt").click();
-    await expect(panelPage.getByTestId("btn-copy-prompt")).toContainText("Copied", {
+    await expect(panelPage.getByTestId("btn-copy-prompt").getByText("Copied!")).toBeVisible({
       timeout: 5000,
     });
 
-    const clipboardText = await panelPage.evaluate(() => navigator.clipboard.readText());
+    const clipboardText = await panelPage.evaluate(async () => {
+      const items = await navigator.clipboard.read();
+      for (const item of items) {
+        if (item.types.includes("text/plain")) {
+          const blob = await item.getType("text/plain");
+          return await blob.text();
+        }
+      }
+      return navigator.clipboard.readText();
+    });
     expect(clipboardText).toContain("/api/checkout");
     expect(clipboardText).toContain("500");
     expect(clipboardText).toContain("target-card");

@@ -40,6 +40,53 @@ describe("privacy & M1 compliance scan", () => {
     }
   });
 
+  test("rejects Google Fonts CDN, external CSS url/@import, and raw hex literals in sidepanel TSX", () => {
+    const tmpRoot = mkdtempSync(path.join(os.tmpdir(), "bugcontext-privacy-fonts-"));
+    try {
+      const sidepanelDir = path.join(tmpRoot, "src", "sidepanel");
+      const stylesDir = path.join(sidepanelDir, "styles");
+      mkdirSync(stylesDir, { recursive: true });
+
+      writeFileSync(
+        path.join(tmpRoot, "sidepanel.html"),
+        `<!doctype html><html><head><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter" /></head></html>`,
+      );
+      writeFileSync(
+        path.join(stylesDir, "tokens.css"),
+        `@import "https://fonts.gstatic.com/s/inter.css";\n:root { --bg: #0B0F17; background: url(https://cdn.example.com/bg.png); }\n`,
+      );
+      writeFileSync(
+        path.join(sidepanelDir, "bad-hex.tsx"),
+        `export function Bad() { return <div className="bg-[#0B0F17]" />; }\n`,
+      );
+      writeFileSync(
+        path.join(sidepanelDir, "safe-comment.tsx"),
+        `// Allowed comment mentioning #0B0F17 token\nexport function Good() { return <div className="bg-bg" />; }\n`,
+      );
+
+      const violations = runPrivacyScan(tmpRoot);
+      expect(
+        violations.some((v) => v.file === "sidepanel.html" && v.reason.includes("Google Fonts")),
+      ).toBe(true);
+      expect(
+        violations.some(
+          (v) =>
+            v.file.endsWith("tokens.css") &&
+            (v.reason.includes("@import") || v.reason.includes("Google Fonts")),
+        ),
+      ).toBe(true);
+      expect(
+        violations.some((v) => v.file.endsWith("tokens.css") && v.reason.includes("url()")),
+      ).toBe(true);
+      expect(
+        violations.some((v) => v.file.endsWith("bad-hex.tsx") && v.reason.includes("raw hex")),
+      ).toBe(true);
+      expect(violations.some((v) => v.file.endsWith("safe-comment.tsx"))).toBe(false);
+    } finally {
+      rmSync(tmpRoot, { recursive: true, force: true });
+    }
+  });
+
   test("M1 legal routes exist without ads and include required SEO metadata", () => {
     const htmlRoutes = [
       { file: "legal-site/index.html", canonical: "https://bugcontext.dev/" },

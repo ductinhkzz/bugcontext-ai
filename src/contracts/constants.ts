@@ -19,7 +19,7 @@ export const MAX_BASE_DATA_URL_CHARS = 4_200_000;
 
 export const DEFAULT_EXTENSION_SETTINGS: ExtensionSettings = {
   schemaVersion: 1,
-  theme: "system",
+  theme: "dark",
   stepLimit: 30,
   tokenBudget: 2000,
   maskEmails: true,

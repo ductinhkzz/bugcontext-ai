@@ -87,6 +87,88 @@ function findMatchingAssets(prefix: string, distDir = DIST_DIR): string[] {
     .map((name) => path.join(assetsDir, name));
 }
 
+export const FONT_MIN_BYTES = 8 * 1024;
+export const FONT_TOTAL_MAX_BYTES = 90 * 1024;
+export const REQUIRED_FONT_PATHS = [
+  "fonts/inter-latin.woff2",
+  "fonts/jetbrains-mono-latin.woff2",
+] as const;
+
+export function hasWoff2Magic(bytes: Uint8Array): boolean {
+  return (
+    bytes.length >= 4 &&
+    bytes[0] === 0x77 &&
+    bytes[1] === 0x4f &&
+    bytes[2] === 0x46 &&
+    bytes[3] === 0x32
+  );
+}
+
+export interface FontValidationResult {
+  readonly errors: readonly string[];
+  readonly totalBytes: number;
+  readonly details: readonly string[];
+}
+
+export function validateFontBundle(
+  entries: Readonly<Record<string, Uint8Array>>,
+): FontValidationResult {
+  const errors: string[] = [];
+  const details: string[] = [];
+  let totalBytes = 0;
+
+  for (const fontPath of REQUIRED_FONT_PATHS) {
+    const bytes = entries[fontPath];
+    if (!bytes) {
+      errors.push(`Missing required font: ${fontPath}`);
+      continue;
+    }
+    totalBytes += bytes.length;
+    if (!hasWoff2Magic(bytes)) {
+      errors.push(`Invalid wOF2 magic header in ${fontPath}`);
+    }
+    if (bytes.length < FONT_MIN_BYTES) {
+      errors.push(`Font ${fontPath} is ${bytes.length} bytes (minimum >= ${FONT_MIN_BYTES} bytes)`);
+    }
+    details.push(`${fontPath} (${(bytes.length / 1024).toFixed(2)} KB)`);
+  }
+
+  if (totalBytes > FONT_TOTAL_MAX_BYTES) {
+    errors.push(
+      `Combined local fonts size is ${totalBytes} bytes (limit <= ${FONT_TOTAL_MAX_BYTES} bytes)`,
+    );
+  }
+
+  const duplicatedInAssets = Object.keys(entries)
+    .filter((key) => key.startsWith("assets/") && key.endsWith(".woff2"))
+    .sort();
+  if (duplicatedInAssets.length > 0) {
+    errors.push(`Duplicate .woff2 files found in assets/: ${duplicatedInAssets.join(", ")}`);
+  }
+
+  return { errors, totalBytes, details };
+}
+
+function collectFontAndAssetWoff2Entries(distDir: string): Record<string, Uint8Array> {
+  const out: Record<string, Uint8Array> = {};
+  for (const fontPath of REQUIRED_FONT_PATHS) {
+    const full = path.join(distDir, fontPath);
+    if (existsSync(full)) {
+      out[fontPath] = new Uint8Array(readFileSync(full));
+    }
+  }
+  const assetsDir = path.join(distDir, "assets");
+  if (existsSync(assetsDir)) {
+    for (const name of readdirSync(assetsDir)) {
+      if (name.endsWith(".woff2")) {
+        const full = path.join(assetsDir, name);
+        out[`assets/${name}`] = new Uint8Array(readFileSync(full));
+      }
+    }
+  }
+  return out;
+}
+
 const RULES: readonly BudgetRule[] = [
   {
     label: "dist/capture-main.js",
@@ -166,6 +248,18 @@ function checkAllBudgets(): boolean {
     failed = true;
   } else {
     console.log("INITIAL GRAPH OK: annotator and playwright-spec chunks excluded from startup");
+  }
+
+  const fontCheck = validateFontBundle(collectFontAndAssetWoff2Entries(DIST_DIR));
+  if (fontCheck.errors.length > 0) {
+    for (const err of fontCheck.errors) {
+      console.error(`FONT BUDGET VIOLATION: ${err}`);
+    }
+    failed = true;
+  } else {
+    console.log(
+      `BUDGET OK: dist/fonts/*.woff2 = ${(fontCheck.totalBytes / 1024).toFixed(2)} KB raw (limit <= ${FONT_TOTAL_MAX_BYTES / 1024} KB) [${fontCheck.details.join(", ")}]`,
+    );
   }
 
   const cwsZip = path.join(REPO_ROOT, "dist-cws.zip");

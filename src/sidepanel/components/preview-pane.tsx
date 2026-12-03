@@ -56,13 +56,13 @@ function AnnotatorLoadingSkeleton({ aspectRatio }: { readonly aspectRatio: strin
   return (
     <div aria-busy="true" aria-label="Loading screenshot annotator">
       <div
-        className="flex w-full items-center justify-center rounded-[12px] border border-border-strong bg-surface text-[13px] font-medium text-text-muted contrast-border"
+        className="flex w-full items-center justify-center rounded-[12px] border border-border-subtle bg-surface text-[13px] font-medium text-text-muted"
         style={{ aspectRatio }}
       >
         Loading annotator…
       </div>
-      <div className="mt-2 h-[104px] rounded-[10px] border border-border-strong bg-surface" />
-      <div className="mt-2 h-[48px] rounded-[10px] border border-border-strong bg-surface" />
+      <div className="mt-2 h-[104px] rounded-[10px] border border-border-subtle bg-surface" />
+      <div className="mt-2 h-[48px] rounded-[10px] border border-border-subtle bg-surface" />
     </div>
   );
 }
@@ -143,7 +143,7 @@ export function PreviewPane({
         <div
           data-testid="annotator-degraded"
           role="alert"
-          className="flex w-full flex-col items-center justify-center gap-2 rounded-[12px] border border-border-strong bg-surface p-4 text-center contrast-border"
+          className="flex w-full flex-col items-center justify-center gap-2 rounded-[12px] border border-border-subtle bg-surface p-4 text-center"
           style={{ aspectRatio }}
         >
           <p className="text-[13px] font-medium text-warn">
@@ -152,7 +152,7 @@ export function PreviewPane({
           <button
             type="button"
             onClick={onExitAnnotator}
-            className="flex h-[48px] items-center rounded-[10px] border border-border-strong bg-bg px-4 text-[13px] font-semibold text-text contrast-border"
+            className="flex h-[48px] min-w-[48px] items-center rounded-[8px] border border-border-subtle bg-surface-interactive px-4 text-[13px] font-semibold text-text transition-colors hover:bg-surface-hover"
           >
             Back to preview
           </button>
@@ -174,7 +174,7 @@ export function PreviewPane({
         </AnnotatorErrorBoundary>
       ) : (
         <div
-          className="w-full overflow-hidden rounded-[12px] border border-border-strong bg-surface contrast-border"
+          className="w-full overflow-hidden rounded-[12px] border border-border-subtle bg-surface"
           style={{ aspectRatio }}
         >
           {isCapturing ? (
@@ -192,7 +192,7 @@ export function PreviewPane({
               className="h-full w-full object-contain"
             />
           ) : (
-            <div className="flex h-full w-full flex-col items-center justify-center gap-2 border-2 border-dashed border-border-strong p-4 text-center">
+            <div className="flex h-full w-full flex-col items-center justify-center gap-2 rounded-[12px] border border-dashed border-border-subtle p-4 text-center">
               <ImageIcon className="h-6 w-6 text-text-muted" aria-hidden="true" />
               <p className="text-[13px] text-text-muted">
                 No screenshot yet. Pick an element, then take one.
@@ -201,7 +201,7 @@ export function PreviewPane({
                 type="button"
                 disabled={!canCapture}
                 onClick={onTakeScreenshot}
-                className="flex h-[48px] items-center gap-2 rounded-[10px] border border-border-strong bg-bg px-4 text-[13px] font-semibold text-text disabled:opacity-50 contrast-border"
+                className="flex h-[48px] min-w-[48px] items-center gap-2 rounded-[8px] border border-border-subtle bg-surface-interactive px-4 text-[13px] font-semibold text-text transition-colors hover:bg-surface-hover disabled:opacity-50"
               >
                 <Camera className="h-4 w-4" aria-hidden="true" />
                 <span>Take screenshot</span>
@@ -217,11 +217,11 @@ export function PreviewPane({
           role="switch"
           aria-checked={includeScreenshot}
           onClick={onToggleIncludeScreenshot}
-          className="flex h-[48px] min-w-[48px] items-center gap-2 rounded-[10px] border border-border-strong bg-surface px-3 text-[13px] font-medium text-text contrast-border"
+          className="flex h-[48px] min-w-[48px] items-center gap-2 rounded-[8px] border border-border-subtle bg-surface-interactive px-3 text-[13px] font-medium text-text transition-colors hover:bg-surface-hover"
         >
           <span
             aria-hidden="true"
-            className={`flex h-5 w-5 items-center justify-center rounded border border-border-strong ${
+            className={`flex h-5 w-5 items-center justify-center rounded border border-border-subtle ${
               includeScreenshot ? "bg-accent text-on-accent" : "bg-bg"
             }`}
           >
@@ -239,8 +239,10 @@ export function PreviewPane({
             disabled={!canAnnotate && !isAnnotating}
             title={isLocked ? "Locked after redacted export" : undefined}
             onClick={onToggleAnnotate}
-            className={`flex h-[48px] min-w-[48px] items-center gap-1.5 rounded-[10px] border border-border-strong px-3 text-[13px] font-semibold disabled:opacity-50 contrast-border ${
-              isAnnotating ? "bg-accent text-on-accent" : "bg-surface text-text"
+            className={`flex h-[48px] min-w-[48px] items-center gap-1.5 rounded-[8px] border border-border-subtle px-3 text-[13px] font-semibold transition-colors disabled:opacity-50 ${
+              isAnnotating
+                ? "bg-accent text-on-accent"
+                : "bg-surface-interactive text-text hover:bg-surface-hover"
             }`}
           >
             <Pencil className="h-4 w-4" aria-hidden="true" />
@@ -252,7 +254,7 @@ export function PreviewPane({
               type="button"
               data-testid="btn-copy-image"
               onClick={onCopyImage}
-              className="flex h-[48px] min-w-[48px] items-center gap-1.5 rounded-[10px] border border-border-strong bg-surface px-3 text-[13px] font-semibold text-text contrast-border"
+              className="flex h-[48px] min-w-[48px] items-center gap-1.5 rounded-[8px] border border-border-subtle bg-surface-interactive px-3 text-[13px] font-semibold text-text transition-colors hover:bg-surface-hover"
             >
               Copy image
             </button>
@@ -262,7 +264,7 @@ export function PreviewPane({
             type="button"
             disabled={!canCapture || isCapturing}
             onClick={onTakeScreenshot}
-            className="flex h-[48px] min-w-[48px] items-center gap-1.5 rounded-[10px] border border-border-strong bg-surface px-3 text-[13px] font-semibold text-text disabled:opacity-50 contrast-border"
+            className="flex h-[48px] min-w-[48px] items-center gap-1.5 rounded-[8px] border border-border-subtle bg-surface-interactive px-3 text-[13px] font-semibold text-text transition-colors hover:bg-surface-hover disabled:opacity-50"
           >
             <Camera className="h-4 w-4" aria-hidden="true" />
             <span>{screenshot ? "Retake" : "Capture"}</span>
@@ -285,7 +287,7 @@ export function PreviewPane({
                 : "Copy Playwright .spec.ts to clipboard"
           }
           onClick={onCopyPlaywright}
-          className="flex h-[48px] w-full items-center justify-center gap-1.5 rounded-[10px] border border-border-strong bg-surface px-3 text-[13px] font-semibold text-text disabled:opacity-50 contrast-border"
+          className="flex h-[48px] w-full items-center justify-center gap-1.5 rounded-[8px] border border-border-subtle bg-surface-interactive px-3 text-[13px] font-semibold text-text transition-colors hover:bg-surface-hover disabled:opacity-50"
         >
           <Code2 className="h-4 w-4 shrink-0" aria-hidden="true" />
           <span>Copy Playwright .spec.ts</span>
@@ -310,7 +312,7 @@ export function PreviewPane({
       <pre
         tabIndex={0}
         aria-label="Compiled bug prompt markdown preview"
-        className="mt-2 whitespace-pre-wrap break-words rounded-[10px] border border-border-strong bg-surface p-3 font-mono text-[12px] leading-5 text-text contrast-border"
+        className="mt-2 whitespace-pre-wrap break-words rounded-[12px] border border-border-subtle bg-surface p-3 font-mono text-[12px] leading-5 text-text"
       >
         {promptDoc?.markdown ?? "# No capture data yet"}
       </pre>

@@ -30,7 +30,7 @@ describe("version sync compliance", () => {
       readFileSync(path.join(REPO_ROOT, "public/manifest.json"), "utf8"),
     ) as { version: string };
 
-    expect(EXTENSION_VERSION).toBe("1.1.0");
+    expect(EXTENSION_VERSION).toBe("1.2.0");
     expect(BUNDLE_SCHEMA_VERSION).toBe(1.1);
     expect(pkg.version).toBe(EXTENSION_VERSION);
     expect(manifest.version).toBe(EXTENSION_VERSION);
@@ -58,11 +58,12 @@ describe("version sync compliance", () => {
     expect(bundle.schemaVersion).toBe(BUNDLE_SCHEMA_VERSION);
   });
 
-  test("forbids stale 1.0.1 version literals anywhere in src/", () => {
+  test("forbids stale 1.0.1 and 1.1.0 version literals anywhere in src/", () => {
     const srcFiles = collectTsFiles(path.join(REPO_ROOT, "src"));
     for (const file of srcFiles) {
       const content = readFileSync(file, "utf8");
       expect(content.includes("1.0.1")).toBe(false);
+      expect(content.includes("1.1.0")).toBe(false);
     }
   });
 });

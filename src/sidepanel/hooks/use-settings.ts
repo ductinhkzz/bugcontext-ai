@@ -9,14 +9,9 @@ export interface UseSettingsResult {
   readonly updateSettings: (patch: Partial<ExtensionSettings>) => Promise<void>;
 }
 
-function applyDocumentTheme(theme: ExtensionSettings["theme"]): void {
+export function applyDocumentTheme(theme: ExtensionSettings["theme"]): void {
   if (typeof document === "undefined") return;
-  const root = document.documentElement;
-  if (theme === "system") {
-    root.removeAttribute("data-theme");
-  } else {
-    root.setAttribute("data-theme", theme);
-  }
+  document.documentElement.setAttribute("data-theme", theme);
 }
 
 export function useSettings(): UseSettingsResult {

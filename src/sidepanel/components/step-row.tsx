@@ -11,13 +11,13 @@ export function StepRow({ step, onSelect }: StepRowProps) {
       type="button"
       data-testid={`row-step-${step.seq}`}
       onClick={() => onSelect(step)}
-      className="flex h-[56px] w-full shrink-0 items-center justify-between gap-2 border-b border-border-strong bg-bg px-3 text-left hover:bg-surface min-[360px]:px-4 contrast-border"
+      className="flex h-[56px] w-full shrink-0 items-center justify-between gap-2 border-b border-border-subtle bg-bg px-3 text-left transition-colors hover:bg-surface min-[360px]:px-4"
     >
       <div className="flex min-w-0 flex-1 items-center gap-2">
         <span className="tabular-nums shrink-0 text-[12px] font-semibold text-text-muted">
           #{step.seq}
         </span>
-        <span className="shrink-0 rounded-full border border-border-strong bg-surface px-2 py-0.5 text-[11px] font-semibold text-text">
+        <span className="shrink-0 rounded-full border border-border-subtle bg-surface-interactive px-2 py-0.5 text-[11px] font-semibold text-text">
           {step.kind}
         </span>
         <span className="truncate font-mono text-[13px] font-semibold text-text">
@@ -27,7 +27,7 @@ export function StepRow({ step, onSelect }: StepRowProps) {
 
       <div className="flex shrink-0 items-center gap-1.5">
         {step.repeatCount > 1 ? (
-          <span className="tabular-nums rounded-full bg-surface px-2 py-0.5 text-[12px] font-semibold text-text border border-border-strong">
+          <span className="tabular-nums rounded-full border border-border-subtle bg-surface-interactive px-2 py-0.5 text-[12px] font-semibold text-text">
             ×{step.repeatCount}
           </span>
         ) : null}

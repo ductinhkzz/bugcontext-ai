@@ -1,5 +1,5 @@
 import { useRef } from "react";
-import { X } from "lucide-react";
+import { ExternalLink, X } from "lucide-react";
 import { useDialogFocusTrap } from "../hooks/use-dialog-focus-trap";
 import { isMacPlatform } from "../hooks/use-panel-shortcuts";
 
@@ -37,7 +37,7 @@ export function ShortcutsSheet({ open, onClose }: ShortcutsSheetProps) {
 
   return (
     <div
-      className="fixed inset-0 z-40 flex items-end bg-black/50"
+      className="fixed inset-0 z-40 flex items-end bg-black/55"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -47,9 +47,9 @@ export function ShortcutsSheet({ open, onClose }: ShortcutsSheetProps) {
         role="dialog"
         aria-modal="true"
         aria-labelledby="shortcuts-sheet-title"
-        className="flex max-h-[82vh] w-full flex-col rounded-t-[12px] border-t border-border-strong bg-bg text-text contrast-border"
+        className="flex max-h-[82vh] w-full flex-col rounded-t-[12px] border-t border-border-subtle bg-surface text-text"
       >
-        <div className="flex h-[56px] shrink-0 items-center justify-between border-b border-border-strong px-4 contrast-border">
+        <div className="flex h-[56px] shrink-0 items-center justify-between border-b border-border-subtle px-4">
           <h2 id="shortcuts-sheet-title" className="text-[15px] font-semibold">
             Keyboard shortcuts
           </h2>
@@ -58,25 +58,48 @@ export function ShortcutsSheet({ open, onClose }: ShortcutsSheetProps) {
             type="button"
             onClick={onClose}
             aria-label="Close shortcuts"
-            className="flex h-[48px] w-[48px] items-center justify-center rounded-[10px] border border-border-strong bg-surface text-text contrast-border"
+            className="flex h-[48px] w-[48px] items-center justify-center rounded-[8px] border border-border-subtle bg-surface-interactive text-text transition-colors hover:bg-surface-hover"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
 
-        <ul className="flex-1 space-y-2 overflow-y-auto p-4 text-[13px]">
-          {shortcuts.map((item) => (
-            <li
-              key={item.keys}
-              className="flex items-center justify-between gap-3 rounded-[10px] border border-border-strong bg-surface px-3 py-2.5 contrast-border"
+        <div className="flex-1 space-y-3 overflow-y-auto p-4 text-[13px]">
+          <ul className="space-y-2">
+            {shortcuts.map((item) => (
+              <li
+                key={item.keys}
+                className="flex items-center justify-between gap-3 rounded-[10px] border border-border-subtle bg-bg px-3 py-2.5"
+              >
+                <span className="text-text">{item.label}</span>
+                <kbd className="shrink-0 rounded-[6px] border border-border-subtle bg-surface-interactive px-2 py-1 font-mono text-[12px] font-semibold text-text">
+                  {item.keys}
+                </kbd>
+              </li>
+            ))}
+          </ul>
+
+          <div className="flex min-h-[56px] items-center justify-between gap-2 border-t border-border-subtle pt-2 text-[12px] text-text-muted">
+            <a
+              href="https://bugcontext.dev/about"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex h-[48px] min-w-[48px] items-center gap-1 font-semibold text-accent hover:underline"
             >
-              <span className="text-text">{item.label}</span>
-              <kbd className="shrink-0 rounded-[6px] border border-border-strong bg-bg px-2 py-1 font-mono text-[12px] font-semibold text-text">
-                {item.keys}
-              </kbd>
-            </li>
-          ))}
-        </ul>
+              <span>About BugContext AI</span>
+              <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+            </a>
+            <a
+              href="https://bugcontext.dev/privacy"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex h-[48px] min-w-[48px] items-center justify-end gap-1 font-semibold text-accent hover:underline"
+            >
+              <span>Privacy</span>
+              <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+            </a>
+          </div>
+        </div>
       </section>
     </div>
   );

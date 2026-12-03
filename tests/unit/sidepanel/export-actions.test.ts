@@ -2,10 +2,41 @@ import { describe, expect, test } from "bun:test";
 import type { AnnotationDoc, CaptureSession, ScreenshotBase } from "@/contracts";
 import { BugContextError, err, ok } from "@/contracts/runtime-errors";
 import { createEmptySession } from "@/domain/session-reducer";
+import { ActionFooter } from "@/sidepanel/components/action-footer";
+import {
+  PlaywrightCopyMenu,
+  type PlaywrightCopyMenuProps,
+} from "@/sidepanel/components/playwright-copy-menu";
 import {
   executeCopyImageAction,
   prepareExportScreenshot,
 } from "@/sidepanel/hooks/use-export-actions";
+
+interface ElementLike {
+  readonly type: unknown;
+  readonly props: Record<string, unknown>;
+}
+
+function isElementLike(node: unknown): node is ElementLike {
+  return typeof node === "object" && node !== null && "props" in node && "type" in node;
+}
+
+function findElements(
+  node: unknown,
+  predicate: (el: ElementLike) => boolean,
+  out: ElementLike[] = [],
+): ElementLike[] {
+  if (Array.isArray(node)) {
+    for (const child of node) findElements(child, predicate, out);
+    return out;
+  }
+  if (!isElementLike(node)) return out;
+  if (predicate(node)) out.push(node);
+  if ("children" in node.props && node.props.children !== undefined) {
+    findElements(node.props.children, predicate, out);
+  }
+  return out;
+}
 
 const TINY_PNG_DATA_URL =
   "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=";
@@ -213,5 +244,64 @@ describe("INV-M2-2 export screenshot safety gate (Copy Image & prepareExportScre
 
     expect(res).toEqual({ ok: false, omitted: false });
     expect(notices).toEqual(["S8_COPY_REJECTED"]);
+  });
+});
+
+describe("M3-T6 ActionFooter & PlaywrightCopyMenu wiring", () => {
+  test("ActionFooter renders single-instance trust-bar, redaction-count, and forwards Playwright callbacks", () => {
+    let toggled = 0;
+    let copied = 0;
+
+    const tree = ActionFooter({
+      canInteractWithPage: true,
+      hasData: true,
+      hasSteps: true,
+      isPicking: false,
+      isCapturing: false,
+      copyDone: false,
+      copyRejected: false,
+      redactionTotal: 7,
+      estimatedTokens: 320,
+      tokenBudget: 2000,
+      overBudget: false,
+      includeScreenshot: true,
+      hasScreenshot: true,
+      enablePlaywrightExport: true,
+      onTogglePick: () => undefined,
+      onCaptureScreenshot: () => undefined,
+      onCopyPrompt: () => undefined,
+      onExportZip: () => undefined,
+      onToggleIncludeScreenshot: () => undefined,
+      onTogglePlaywrightExport: () => {
+        toggled += 1;
+      },
+      onCopyPlaywright: () => {
+        copied += 1;
+      },
+    });
+
+    const trustBars = findElements(
+      tree,
+      (el) => (el.props as Record<string, unknown>)["data-testid"] === "trust-bar",
+    );
+    expect(trustBars.length).toBe(1);
+
+    const redactionCounts = findElements(
+      tree,
+      (el) => (el.props as Record<string, unknown>)["data-testid"] === "redaction-count",
+    );
+    expect(redactionCounts.length).toBe(1);
+    expect((redactionCounts[0]?.props as { children?: unknown } | undefined)?.children).toBe(7);
+
+    const menus = findElements(tree, (el) => el.type === PlaywrightCopyMenu);
+    expect(menus.length).toBe(1);
+    const menuProps = menus[0]?.props as unknown as PlaywrightCopyMenuProps;
+    expect(menuProps.enablePlaywrightExport).toBe(true);
+    expect(menuProps.hasSteps).toBe(true);
+
+    menuProps.onTogglePlaywrightExport();
+    menuProps.onCopyPlaywright();
+    expect(toggled).toBe(1);
+    expect(copied).toBe(1);
   });
 });

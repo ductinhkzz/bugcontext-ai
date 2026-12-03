@@ -7,6 +7,9 @@ const config: Config = {
       colors: {
         bg: "var(--bg)",
         surface: "var(--surface)",
+        "surface-interactive": "var(--surface-interactive)",
+        "surface-hover": "var(--surface-hover)",
+        "border-subtle": "var(--border-subtle)",
         text: "var(--text)",
         "text-muted": "var(--text-muted)",
         "border-strong": "var(--border-strong)",
@@ -22,8 +25,8 @@ const config: Config = {
         "redact-text": "var(--redact-text)",
       },
       fontFamily: {
-        sans: ["system-ui", "-apple-system", '"Segoe UI"', "Roboto", "sans-serif"],
-        mono: ["ui-monospace", '"SF Mono"', "Menlo", "Consolas", "monospace"],
+        sans: ['"Inter"', "system-ui", "-apple-system", '"Segoe UI"', "Roboto", "sans-serif"],
+        mono: ['"JetBrains Mono"', "ui-monospace", '"SF Mono"', "Menlo", "Consolas", "monospace"],
       },
     },
   },
