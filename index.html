@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>BugContext AI — 100% Local Bug Context for Cursor &amp; Claude</title>
+    <meta
+      name="description"
+      content="Zero-account Chrome MV3 extension (v1.2.0) that captures semantic repro steps, redacted 4xx/5xx failures, console errors, framework hints, and annotated screenshots locally."
+    />
+    <link rel="canonical" href="https://ductinhkzz.github.io/bugcontext-ai/" />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div class="wrap">
+      <header>
+        <a class="brand" href="./index.html">BugContext AI · v1.2.0</a>
+        <nav aria-label="Primary">
+          <a href="./index.html" aria-current="page">Overview</a>
+          <a href="./privacy.html">Privacy Policy</a>
+          <a href="https://github.com/ductinhkzz/bugcontext-ai" target="_blank" rel="noreferrer">GitHub</a>
+          <a href="https://github.com/ductinhkzz/bugcontext-ai/issues" target="_blank" rel="noreferrer">Support</a>
+        </nav>
+      </header>
+
+      <main>
+        <section class="hero">
+          <span class="badge">100% Local-First · Zero Accounts · Zero Cloud Uploads</span>
+          <h1>Turn messy browser bugs into clean AI prompts &amp; Playwright repros.</h1>
+          <p class="lead">
+            BugContext AI captures semantic DOM reproduction steps, redacted 4xx/5xx network failures,
+            deduplicated console errors &amp; unhandled rejections, read-only React/Next/Vue component hints,
+            and locally annotated screenshots right inside your Chrome Side Panel.
+          </p>
+          <div class="actions">
+            <a class="btn-primary" href="https://chromewebstore.google.com/" target="_blank" rel="noreferrer">
+              Chrome Web Store (Coming Soon)
+            </a>
+            <a class="btn-secondary" href="./privacy.html">Read Privacy Policy</a>
+          </div>
+        </section>
+
+        <section class="card">
+          <h2>Built for Localhost &amp; Sensitive Staging Environments</h2>
+          <ul>
+            <li><strong>Minimal MV3 Permissions:</strong> Strictly <code>activeTab</code>, <code>scripting</code>, <code>sidePanel</code>, and <code>storage</code> — never <code>&lt;all_urls&gt;</code> or <code>chrome.debugger</code>.</li>
+            <li><strong>At-Source &amp; Burned-In Redaction:</strong> Automatically masks passwords, JWTs, auth headers, API keys, and cards before data hits RAM, plus permanent canvas pixelation in the Side Panel annotator.</li>
+            <li><strong>1-Click Developer Export:</strong> Copy a token-budgeted Markdown bug prompt + PNG (<code>Mod+Enter</code>), export an offline <code>.zip</code>, or copy an opt-in Playwright <code>repro.spec.ts</code>.</li>
+          </ul>
+        </section>
+
+        <section class="card">
+          <h2>Support &amp; Security Contact</h2>
+          <p style="margin:0;color:var(--text-muted)">
+            Questions or bug reports? Open an issue on
+            <a href="https://github.com/ductinhkzz/bugcontext-ai/issues" target="_blank" rel="noreferrer">GitHub Issues</a>
+            or contact <code>ductinhkzz</code> via GitHub.
+          </p>
+        </section>
+      </main>
+
+      <footer>
+        <span>BugContext AI v1.2.0 · Zero Telemetry</span>
+        <div>
+          <a href="./privacy.html">Privacy Policy</a>
+          <a href="https://github.com/ductinhkzz/bugcontext-ai/releases" target="_blank" rel="noreferrer">Releases</a>
+        </div>
+      </footer>
+    </div>
+  </body>
+</html>
