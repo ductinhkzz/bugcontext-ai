@@ -19,6 +19,7 @@ function buildStandaloneEntriesPlugin(): Plugin {
         await viteBuild({
           configFile: false,
           define: { "process.env.NODE_ENV": JSON.stringify("production") },
+          esbuild: { drop: ["console", "debugger"], legalComments: "none" },
           resolve: {
             alias: {
               "@": path.resolve(__dirname, "src"),
