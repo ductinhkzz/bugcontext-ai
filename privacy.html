@@ -6,89 +6,149 @@
     <title>Privacy Policy — BugContext AI</title>
     <meta
       name="description"
-      content="BugContext AI processes all bug context locally inside your browser with zero external analytics, zero tracking servers, automatic secret redaction, and clear user deletion controls."
+      content="BugContext AI (v2.0.0) processes all bug context, custom redactions, screenshot annotations, framework probes, and offline Pro license checks locally inside your browser with zero outbound network requests, zero telemetry, and minimal activeTab permissions."
     />
     <link rel="canonical" href="https://ductinhkzz.github.io/bugcontext-ai/privacy.html" />
+    <meta property="og:title" content="Privacy Policy — BugContext AI" />
+    <meta
+      property="og:description"
+      content="BugContext AI (v2.0.0) processes all bug context, custom redactions, screenshot annotations, framework probes, and offline Pro license checks locally inside your browser with zero outbound network requests, zero telemetry, and minimal activeTab permissions."
+    />
     <link rel="stylesheet" href="./styles.css" />
   </head>
   <body>
     <div class="wrap">
       <header>
-        <a class="brand" href="./index.html">BugContext AI · v1.2.0</a>
+        <strong>BugContext AI</strong>
         <nav aria-label="Primary">
-          <a href="./index.html">Overview</a>
-          <a href="./privacy.html" aria-current="page">Privacy Policy</a>
-          <a href="https://github.com/ductinhkzz/bugcontext-ai" target="_blank" rel="noreferrer">GitHub</a>
-          <a href="https://github.com/ductinhkzz/bugcontext-ai/issues" target="_blank" rel="noreferrer">Support</a>
+          <a href="./index.html">Home</a>
+          <a href="./about/index.html">About</a>
+          <a href="./index.html">Privacy</a>
+          <a href="./terms/index.html">Terms</a>
+          <a href="./contact/index.html">Contact</a>
         </nav>
       </header>
-
-      <main class="hero">
-        <span class="badge">Effective Date: December 3, 2026 · Version 1.2.0</span>
-        <h1>Privacy Policy</h1>
-        <p class="lead">
-          BugContext AI is designed from the ground up as a <strong>100% local-first</strong> developer tool.
-          All capture, redaction, screenshot annotation, and prompt formatting happens exclusively inside
-          your Chrome browser.
-        </p>
-
+      <main>
+        <h1>Privacy Policy (v2.0.0)</h1>
         <section class="card">
-          <h2>1. Zero External Analytics, Tracking, or Remote Servers</h2>
-          <ul>
-            <li><strong>No Data Transmission:</strong> BugContext AI does not operate backend servers and never transmits, uploads, sells, or shares captured page events, URLs, network payloads, console errors, or screenshots.</li>
-            <li><strong>Zero Telemetry &amp; Zero Ads:</strong> The extension contains no analytics SDKs, third-party tracking scripts, user accounts, or remote CDN/font requests.</li>
-            <li><strong>Strict CSP:</strong> Extension pages enforce <code>script-src &#39;self&#39;; object-src &#39;none&#39;; connect-src &#39;self&#39; data: blob:; img-src &#39;self&#39; data: blob:; default-src &#39;self&#39;</code>.</li>
-          </ul>
-        </section>
-
-        <section class="card">
-          <h2>2. Local-Only Storage Boundaries</h2>
-          <ul>
-            <li><strong>User Settings (<code>chrome.storage.local</code>):</strong> Used strictly to store non-sensitive extension preferences locally on your device (UI theme, step limit, token budget, email masking preference, screenshot inclusion default, clear-after-export toggle, and opt-in framework/Playwright switches). Never stores captured browsing history, DOM snapshots, console logs, or network bodies.</li>
-            <li><strong>Ephemeral Capture Sessions (<code>chrome.storage.session</code>):</strong> Active capture sessions (repro steps, redacted failure summaries, framework/state key names, and temporary screenshot buffers) stay solely in volatile browser RAM during your active session and are automatically purged when the browser closes or the session is cleared.</li>
-          </ul>
-        </section>
-
-        <section class="card">
-          <h2>3. Automatic Redaction of Passwords, Tokens &amp; Sensitive Regions</h2>
-          <ul>
-            <li><strong>Input Exclusions:</strong> Password, hidden, OTP, and payment card fields are explicitly excluded from DOM step recording and Playwright export placeholders.</li>
-            <li><strong>At-Source &amp; Sink Secret Scrubbing:</strong> Automatically redacts <code>Authorization</code> and <code>Cookie</code> headers, Bearer/Basic credentials, JWTs, cloud/API tokens, PEM private keys, Luhn-valid credit card numbers, and masked emails before storage or clipboard export.</li>
-            <li><strong>Burned-In Screenshot Redaction:</strong> Redaction blocks drawn in the built-in canvas annotator permanently replace underlying pixels in exported PNGs, and the unredacted base screenshot is dropped from memory.</li>
-          </ul>
-        </section>
-
-        <section class="card">
-          <h2>4. Minimal Chrome Permissions Used</h2>
-          <ul>
-            <li><strong><code>activeTab</code> &amp; <code>scripting</code>:</strong> Runs local, packaged capture scripts solely on the tab you explicitly arm via toolbar click or <code>Alt+Shift+B</code> / <code>Alt+Shift+S</code>. Never uses <code>&lt;all_urls&gt;</code> or background tab access.</li>
-            <li><strong><code>sidePanel</code> &amp; <code>storage</code>:</strong> Displays the Side Panel workspace and maintains local preferences (<code>chrome.storage.local</code>) and volatile session state (<code>chrome.storage.session</code>).</li>
-          </ul>
-        </section>
-
-        <section class="card">
-          <h2>5. User Data Deletion Controls</h2>
-          <ul>
-            <li><strong>Instant Session Clear:</strong> Click <strong>Clear</strong> inside the Side Panel header (or enable <em>Clear after export</em> in Settings) to purge all captured session steps, network/console entries, and screenshots from RAM immediately.</li>
-            <li><strong>Complete Removal:</strong> Uninstalling BugContext AI from <code>chrome://extensions</code> (or clearing extension site data in Chrome Settings) permanently deletes all local preferences in <code>chrome.storage.local</code>.</li>
-          </ul>
-        </section>
-
-        <section class="card">
-          <h2>6. Contact</h2>
-          <p style="margin:0;color:var(--text-muted)">
-            For privacy or security inquiries, please open an issue at
-            <a href="https://github.com/ductinhkzz/bugcontext-ai/issues" target="_blank" rel="noreferrer">https://github.com/ductinhkzz/bugcontext-ai/issues</a>.
+          <h2>Single Purpose</h2>
+          <p>
+            BugContext AI has one single purpose: to help developers capture, redact, and format
+            browser bug context (semantic DOM and text-input reproduction steps, failed 4xx/5xx
+            network summaries, deduplicated console errors and unhandled promise rejections,
+            read-only framework component/state key hints, and locally annotated screenshots)
+            strictly inside their own browser for 1-click clipboard copy for ChatGPT, Claude /
+            Claude Code, Gemini, Cursor, Windsurf, Copilot, and Cline, or offline
+            <code>.zip</code> / Playwright <code>.spec.ts</code> / GitHub Issue URL export.
+            BugContext AI does not send prompts to any cloud model or perform remote AI analysis.
           </p>
         </section>
+        <section class="card">
+          <h2>100% Local-Only Processing &amp; Zero Telemetry</h2>
+          <p>
+            BugContext AI executes entirely inside your browser. The extension never opens outbound
+            network requests, includes zero analytics or telemetry SDKs, displays zero ads, and
+            loads zero remote code. Extension pages enforce a strict Content Security Policy (<code
+              >script-src 'self'; object-src 'none'; connect-src 'self' data: blob:; img-src 'self'
+              data: blob:; default-src 'self'</code
+            >).
+          </p>
+          <p>
+            <strong>Data Collection Declaration:</strong> BugContext AI does not collect, transmit,
+            store remotely, or sell any user data (including personally identifiable information,
+            authentication credentials, financial data, browsing history, user activity, or website
+            content).
+          </p>
+        </section>
+        <section class="card">
+          <h2>Storage Boundaries, Offline Pro License Isolation &amp; Burned-In Redaction</h2>
+          <ul>
+            <li>
+              <strong><code>chrome.storage.session</code> (RAM-only):</strong> Stores active capture
+              sessions (repro steps, redacted failure summaries, framework/state key hints, and
+              in-memory screenshot and annotation buffers) exclusively in RAM-only
+              <code>chrome.storage.session</code> (<code>TRUSTED_CONTEXTS</code>), which persists
+              across same-tab reloads/redirects while armed and is automatically cleared when the
+              session ends or the browser closes.
+            </li>
+            <li>
+              <strong
+                ><code>chrome.storage.local</code> (Settings &amp; Offline Pro License
+                Only):</strong
+              >
+              Stores user preferences (theme, step limit, token budget, email masking, screenshot
+              default, clear-after-export, onboarding dismissal, prompt preset/template, custom
+              redaction rules, optional GitHub repository target, and opt-in Playwright/framework
+              toggles) plus optional offline Pro license status verified locally via browser Web
+              Crypto <code>Ed25519</code>. Only a redacted <code>maskedKey</code> and 16-hex
+              <code>keyDigest</code> are persisted in <code>chrome.storage.local</code> — raw
+              license keys are never stored, no remote license servers are contacted, and license
+              metadata is strictly excluded from <code>chrome.storage.session</code>, prompts,
+              bundles, <code>.zip</code> archives, GitHub Issue URLs, Playwright specs, diagnostics,
+              captured URLs, network payloads, console logs, and screenshots.
+            </li>
+            <li>
+              <strong>Burned-In Image Redaction:</strong> Any blur/pixelate redaction regions drawn
+              in the Side Panel annotator are permanently flattened into the exported image pixels
+              using the standard <code>OffscreenCanvas</code> Web API (solid opaque fill for regions
+              smaller than 24 px; 12 px or larger mosaic blocks otherwise), and custom redaction
+              rules scrub annotation labels before export while unredacted base screenshots are
+              dropped from RAM after export or session clear.
+            </li>
+          </ul>
+        </section>
+        <section class="card">
+          <h2>Permission Justifications</h2>
+          <ul>
+            <li>
+              <strong><code>activeTab</code>:</strong> Grants temporary, user-invoked access solely
+              to the currently active browser tab when you click the BugContext AI toolbar icon or
+              press <code>Alt+Shift+B</code> (to start or resume recording) or
+              <code>Alt+Shift+S</code> (to capture a visible-tab screenshot). BugContext AI never
+              accesses background tabs, browsing history, or sites you have not explicitly armed.
+            </li>
+            <li>
+              <strong><code>scripting</code>:</strong> Injects the extension's packaged,
+              self-contained local scripts into the user-armed active tab on demand:
+              <code>capture-main.js</code> (MAIN-world hook that captures 4xx/5xx
+              <code>fetch</code>/<code>XHR</code> failures, console errors, and unhandled promise
+              rejections with at-source built-in and custom secret redaction),
+              <code>capture-isolated.js</code> (ISOLATED-world semantic DOM step recorder,
+              sensitive-field-excluding input tracker, and element picker overlay), and
+              <code>framework-probe.js</code> (read-only MAIN-world probe injected only on element
+              pick when enabled to inspect React, Next.js, or Vue component chains and state key
+              names only — never prop or state values). No remote scripts are ever downloaded or
+              executed.
+            </li>
+            <li>
+              <strong><code>sidePanel</code>:</strong> Displays the BugContext AI Side Panel beside
+              the active tab so you can view live local capture counters, inspect redacted
+              network/console/rejection entries, annotate screenshots locally, switch prompt presets
+              or edit single-pass custom templates, preview the token-budgeted Markdown prompt, and
+              export locally.
+            </li>
+            <li>
+              <strong><code>storage</code>:</strong> Saves user settings and offline
+              <code>Ed25519</code> Pro license metadata (<code>maskedKey</code> +
+              <code>keyDigest</code>) in <code>storage.local</code> and ephemeral capture sessions
+              (including RAM-only annotator and framework context buffers) in
+              <code>storage.session</code>.
+            </li>
+            <li>
+              <strong>Empty <code>host_permissions</code> (<code>[]</code>):</strong> BugContext AI
+              never requests <code>&lt;all_urls&gt;</code>, <code>debugger</code>,
+              <code>identity</code>, <code>downloads</code>, <code>tabs</code>,
+              <code>webRequest</code>, <code>webNavigation</code>, <code>clipboardRead</code>,
+              <code>offscreen</code>, or <code>cookies</code>.
+            </li>
+          </ul>
+        </section>
       </main>
-
       <footer>
-        <span>BugContext AI v1.2.0</span>
-        <div>
-          <a href="./index.html">Back to Overview</a>
-          <a href="https://github.com/ductinhkzz/bugcontext-ai" target="_blank" rel="noreferrer">GitHub Repo</a>
-        </div>
+        <a href="./about/index.html">About</a>
+        <a href="./index.html">Privacy</a>
+        <a href="./terms/index.html">Terms</a>
+        <a href="./contact/index.html">Contact</a>
       </footer>
     </div>
   </body>

@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://ductinhkzz.github.io/bugcontext-ai/sitemap.xml

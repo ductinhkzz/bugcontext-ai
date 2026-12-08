@@ -3,81 +3,154 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>BugContext AI — Local Bug Context for Any AI Agent</title>
+    <title>BugContext AI — 100% Local Bug Context for Any AI Agent</title>
     <meta
       name="description"
-      content="100% local-first Chrome extension (v2.0.0) capturing semantic DOM and text-input repro steps, redacted 4xx/5xx failures, deduplicated console errors and promise rejections, framework state keys, and annotated screenshots for ChatGPT, Claude, Gemini, Cursor, Windsurf, Copilot, and Cline."
+      content="Zero-account Chrome MV3 extension (v2.0.0) that captures DOM/Shadow-DOM repro steps, redacted 4xx/5xx network logs, console errors, Playwright repros, and annotated screenshots locally for ChatGPT, Claude, Gemini, Cursor, Windsurf, Copilot, and Cline."
     />
-    <link rel="canonical" href="https://bugcontext.dev/" />
-    <meta property="og:title" content="BugContext AI — Local Bug Context for Any AI Agent" />
+    <meta name="google-site-verification" content="REPLACE_WITH_GSC_TOKEN" />
+    <link rel="canonical" href="https://ductinhkzz.github.io/bugcontext-ai/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="BugContext AI — 100% Local Bug Context for Any AI Agent" />
     <meta
       property="og:description"
-      content="100% local-first Chrome extension (v2.0.0) capturing semantic DOM and text-input repro steps, redacted 4xx/5xx failures, deduplicated console errors and promise rejections, framework state keys, and annotated screenshots for ChatGPT, Claude, Gemini, Cursor, Windsurf, Copilot, and Cline."
+      content="Capture DOM & text-input repro steps, redacted 4xx/5xx network failures, console/promise rejections, and annotated screenshots 100% locally for ChatGPT, Claude, Gemini, Cursor, Windsurf, Copilot, and Cline."
     />
+    <meta property="og:url" content="https://ductinhkzz.github.io/bugcontext-ai/" />
+    <meta property="og:image" content="https://ductinhkzz.github.io/bugcontext-ai/og-card.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="BugContext AI — 100% Local Bug Context for Any AI Agent" />
+    <meta
+      name="twitter:description"
+      content="100% local Chrome extension for redacted bug reports, Playwright repro.spec.ts, and 1-click GitHub Issues."
+    />
+    <meta name="twitter:image" content="https://ductinhkzz.github.io/bugcontext-ai/og-card.png" />
     <link rel="stylesheet" href="./styles.css" />
-    <meta name="google-site-verification" content="REPLACE_WITH_GSC_TOKEN" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "SoftwareApplication",
+            "name": "BugContext AI",
+            "applicationCategory": "DeveloperApplication",
+            "operatingSystem": "Chrome",
+            "softwareVersion": "2.0.0",
+            "url": "https://ductinhkzz.github.io/bugcontext-ai/",
+            "downloadUrl": "https://github.com/ductinhkzz/bugcontext-ai/releases/tag/v2.0.0",
+            "description": "100% local-first Chrome Manifest V3 extension that captures DOM text-input and click repro steps, redacts 4xx/5xx network logs and secrets, exports Playwright repro.spec.ts, and formats prompts for any AI agent.",
+            "offers": {
+              "@type": "Offer",
+              "price": "0",
+              "priceCurrency": "USD"
+            }
+          },
+          {
+            "@type": "FAQPage",
+            "mainEntity": [
+              {
+                "@type": "Question",
+                "name": "Does BugContext AI upload my localhost or staging data to any server?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "No. BugContext AI runs 100% locally inside Chrome RAM (chrome.storage.session) with zero backend servers, zero accounts, zero telemetry, and CSP connect-src 'self' data: blob:."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "How does BugContext AI redact network logs and sensitive fields?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "It never reads password, hidden, credit card (cc-*), or OTP inputs, and automatically scrubs Authorization/Cookie headers, JWTs, API keys, and user-defined custom headers, JSON keys, and ReDoS-safe regex rules at source, sink, and burned-in screenshot masks."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Can I export Playwright repro tests and GitHub Issues?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Yes. Copy a locator-ranked Playwright repro.spec.ts, open a pre-filled redacted GitHub Issue URL (<= 6,500 chars, zero OAuth), or download an offline .zip bundle in 1 click."
+                }
+              }
+            ]
+          }
+        ]
+      }
+    </script>
   </head>
   <body>
     <div class="wrap">
       <header>
-        <strong>BugContext AI</strong>
+        <a class="brand" href="./index.html">BugContext AI · v2.0.0</a>
         <nav aria-label="Primary">
+          <a href="./index.html" aria-current="page">Overview</a>
+          <a href="./privacy.html">Privacy Policy</a>
           <a href="./about/index.html">About</a>
-          <a href="./privacy/index.html">Privacy</a>
-          <a href="./terms/index.html">Terms</a>
-          <a href="./contact/index.html">Contact</a>
+          <a href="https://github.com/ductinhkzz/bugcontext-ai" target="_blank" rel="noreferrer">GitHub</a>
         </nav>
       </header>
       <main>
-        <h1>Bug context for any AI agent. 100% local.</h1>
-        <p>
-          BugContext AI (v2.0.0) captures semantic DOM and text-input repro steps across reloads and
-          redirects, redacted 4xx/5xx network failures, deduplicated console errors and unhandled
-          promise rejections, on-demand framework component and state key hints, and annotated
-          screenshots with permanent burned-in pixel redaction — ready for ChatGPT, Claude / Claude
-          Code, Gemini, Cursor, Windsurf, Copilot, Cline, and GitHub Issues without accounts,
-          servers, <code>chrome.debugger</code>, or <code>&lt;all_urls&gt;</code> host permissions.
-        </p>
-        <p>
-          <em>Local-only disclaimer:</em> BugContext AI formats structured bug context strictly
-          inside your browser — it does not send prompts to any cloud model or perform remote AI
-          analysis.
-        </p>
+        <section class="hero">
+          <span class="badge">100% Local-First · Zero Accounts · Zero Cloud Uploads</span>
+          <h1>Local bug context for any AI agent.</h1>
+          <p>
+            BugContext AI (v2.0.0) captures semantic DOM clicks and Shadow DOM / React / Vue text-input
+            repro steps across page reloads, scrubs secrets from 4xx/5xx network logs and console errors,
+            and exports ready-to-paste prompts for ChatGPT, Claude, Gemini, Cursor, Windsurf, Copilot,
+            Cline, Playwright <code>repro.spec.ts</code>, or 1-click GitHub Issues — without
+            <code>chrome.debugger</code> or <code>&lt;all_urls&gt;</code>.
+          </p>
+          <p>
+            <a class="btn" href="https://github.com/ductinhkzz/bugcontext-ai/releases/tag/v2.0.0">Download v2.0.0 (.zip)</a>
+            <a href="./privacy.html">Read Privacy Policy</a>
+          </p>
+        </section>
+
         <section class="card">
-          <h2>What Ships Locally in v2.0.0</h2>
-          <ul>
-            <li>
-              <strong>Universal AI Prompt Presets &amp; Custom Templates:</strong> Switch between
-              Universal AI, Claude Code / Cursor, ChatGPT / Gemini, GitHub Issue, or a single-pass
-              zero-<code>eval</code> custom template editor with automatic sink redaction.
-            </li>
-            <li>
-              <strong>Reliable Input Tracking &amp; Cross-Reload Persistence:</strong> Debounced
-              <code>composedPath()</code> input capture across Shadow DOM, controlled React/Vue
-              inputs, and <code>contenteditable</code> editors (with password/card/OTP exclusion),
-              plus non-destructive reload, redirect, and <code>[Resume]</code> session continuity.
-            </li>
-            <li>
-              <strong>ReDoS-Safe Custom Redaction &amp; Burned-In Annotator:</strong> Define custom
-              headers, JSON keys, and statically validated regex rules applied at source, sink, and
-              burned-in <code>OffscreenCanvas</code> screenshot labels.
-            </li>
-            <li>
-              <strong>1-Click Export &amp; Offline Pro License Ready:</strong> Copy prompts, export
-              offline <code>.zip</code> bundles or Playwright <code>.spec.ts</code> tests, open a
-              compacted <code>&lt;= 6,500</code>-char GitHub Issue URL, and verify offline
-              <code>Ed25519</code> Pro licenses locally in <code>chrome.storage.local</code> with
-              zero outbound network requests.
-            </li>
-          </ul>
+          <h2>Local-First vs Cloud Bug Recorders</h2>
+          <table>
+            <thead>
+              <tr>
+                <th>Capability</th>
+                <th>BugContext AI (v2.0.0)</th>
+                <th>Cloud Bug Recorders</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Data Storage</td>
+                <td>100% RAM-only (<code>chrome.storage.session</code>)</td>
+                <td>Uploaded to third-party cloud servers</td>
+              </tr>
+              <tr>
+                <td>Account &amp; Permissions</td>
+                <td>Zero login · <code>activeTab</code> only (no <code>&lt;all_urls&gt;</code>)</td>
+                <td>Account required · broad host / debugger access</td>
+              </tr>
+              <tr>
+                <td>Secret Redaction</td>
+                <td>Built-in JWT/API-key/card scrubbers + ReDoS-safe custom rules</td>
+                <td>Cloud-side or manual cleanup</td>
+              </tr>
+              <tr>
+                <td>AI &amp; Test Export</td>
+                <td>5 AI Prompt Presets, Playwright <code>repro.spec.ts</code>, 1-click GitHub Issue</td>
+                <td>Vendor-locked share links</td>
+              </tr>
+            </tbody>
+          </table>
+        </section>
+
+        <section class="card">
+          <h2>Frequently Asked Questions</h2>
+          <h3>Does BugContext AI send my bug reports to any cloud model?</h3>
+          <p>No. Formatting happens strictly inside your browser with zero outbound network requests.</p>
+          <h3>How are passwords and payment fields protected?</h3>
+          <p>Fields with <code>type="password"</code>, <code>hidden</code>, <code>cc-*</code>, or <code>one-time-code</code> are never read or recorded, and all non-sensitive inputs pass through at-source secret redaction.</p>
+          <h3>Does capture survive login redirects and page reloads?</h3>
+          <p>Yes. Session state stays keyed by <code>tabId</code> in <code>chrome.storage.session</code> across full reloads and redirects until you click Clear.</p>
         </section>
       </main>
-      <footer>
-        <a href="./about/index.html">About</a>
-        <a href="./privacy/index.html">Privacy</a>
-        <a href="./terms/index.html">Terms</a>
-        <a href="./contact/index.html">Contact</a>
-      </footer>
     </div>
   </body>
 </html>
