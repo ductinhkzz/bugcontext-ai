@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Automatically Redact JWT Tokens, Cookies &amp; PII in Bug Reports</title>
+    <meta name="description" content="Scrub Bearer JWTs, cookies, emails, API keys, and custom JSON keys locally in Chrome before sharing bug reports or pasting into AI." />
+    <link rel="canonical" href="https://ductinhkzz.github.io/bugcontext-ai/redact-jwt-bearer-tokens-bug-reports/" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Automatically Redact JWT Tokens, Cookies &amp; PII in Bug Reports" />
+    <meta property="og:description" content="Scrub Bearer JWTs, cookies, emails, API keys, and custom JSON keys locally in Chrome before sharing bug reports or pasting into AI." />
+    <meta property="og:url" content="https://ductinhkzz.github.io/bugcontext-ai/redact-jwt-bearer-tokens-bug-reports/" />
+    <meta property="og:image" content="https://ductinhkzz.github.io/bugcontext-ai/og-card.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Automatically Redact JWT Tokens, Cookies &amp; PII in Bug Reports" />
+    <meta name="twitter:description" content="Scrub Bearer JWTs, cookies, emails, API keys, and custom JSON keys locally in Chrome before sharing bug reports or pasting into AI." />
+    <meta name="twitter:image" content="https://ductinhkzz.github.io/bugcontext-ai/og-card.png" />
+    <link rel="stylesheet" href="../styles.css" />
+    <style>
+      .seo-shell { max-width: 860px; margin: 0 auto; padding: 32px 20px 64px; }
+      .seo-nav { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 32px; font-size: 14px; }
+      .seo-nav a { color: #38bdf8; text-decoration: none; }
+      .seo-eyebrow { display: inline-block; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: #38bdf8; margin-bottom: 10px; }
+      .seo-hero h1 { font-size: clamp(1.8rem, 4vw, 2.5rem); line-height: 1.15; margin: 0 0 14px; }
+      .seo-lead { font-size: 1.05rem; opacity: 0.88; line-height: 1.6; margin-bottom: 22px; }
+      .seo-cta { display: inline-block; padding: 12px 20px; border-radius: 10px; background: #0ea5e9; color: #082f49; font-weight: 700; text-decoration: none; }
+      .seo-section { margin-top: 36px; line-height: 1.7; }
+      .seo-section h2 { font-size: 1.35rem; margin-bottom: 12px; }
+      .seo-table-wrap { overflow-x: auto; border: 1px solid rgba(148,163,184,0.2); border-radius: 12px; }
+      .seo-table { width: 100%; border-collapse: collapse; font-size: 14px; text-align: left; }
+      .seo-table th, .seo-table td { padding: 12px 14px; border-bottom: 1px solid rgba(148,163,184,0.14); }
+      .seo-faq-item { border: 1px solid rgba(148,163,184,0.2); border-radius: 10px; padding: 12px 16px; margin-bottom: 10px; }
+      .seo-faq-item summary { font-weight: 600; cursor: pointer; }
+      .seo-related { margin-top: 40px; padding-top: 24px; border-top: 1px solid rgba(148,163,184,0.2); }
+      .seo-related ul { display: grid; gap: 10px; padding-left: 18px; }
+      .seo-related a { color: #38bdf8; text-decoration: none; }
+      .seo-footer { margin-top: 44px; padding-top: 20px; border-top: 1px solid rgba(148,163,184,0.16); font-size: 13px; display: flex; flex-wrap: wrap; gap: 16px; opacity: 0.8; }
+      .seo-footer a { color: inherit; }
+    </style>
+    <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Article","headline":"How to Automatically Redact JWT Tokens, Cookies & PII Before Sharing Bug Reports","description":"Scrub Bearer JWTs, cookies, emails, API keys, and custom JSON keys locally in Chrome before sharing bug reports or pasting into AI.","keywords":"redact jwt bearer tokens bug reports","datePublished":"2026-12-08","dateModified":"2026-12-08","mainEntityOfPage":"https://ductinhkzz.github.io/bugcontext-ai/redact-jwt-bearer-tokens-bug-reports/","publisher":{"@type":"Organization","name":"BugContext AI","url":"https://ductinhkzz.github.io/bugcontext-ai/"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"BugContext AI","item":"https://ductinhkzz.github.io/bugcontext-ai/"},{"@type":"ListItem","position":2,"name":"How to Automatically Redact JWT Tokens, Cookies & PII Before Sharing Bug Reports","item":"https://ductinhkzz.github.io/bugcontext-ai/redact-jwt-bearer-tokens-bug-reports/"}]},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Are password and OTP fields ever recorded?","acceptedAnswer":{"@type":"Answer","text":"Never. Password, hidden, credit card (cc-*), and one-time-code fields are ignored completely at the DOM listener."}},{"@type":"Question","name":"Are redaction masks on screenshots permanent?","acceptedAnswer":{"@type":"Answer","text":"Yes. Redacted regions are burned directly into the exported PNG pixels so original text cannot be recovered."}}]}]}</script>
+  </head>
+  <body>
+    <main class="seo-shell">
+      <nav class="seo-nav" aria-label="Breadcrumb">
+        <a href="../">&larr; BugContext AI Home</a>
+        <a href="https://chromewebstore.google.com/detail/bugcontext-ai-%E2%80%94-local-bug/nohpjfjoiinpegfchpejlnchimelldpn" target="_blank" rel="noopener noreferrer">Add BugContext AI to Chrome — Free</a>
+      </nav>
+
+      <header class="seo-hero">
+        <span class="seo-eyebrow">Security · Local Redaction Engine</span>
+        <h1>How to Automatically Redact JWT Tokens, Cookies &amp; PII Before Sharing Bug Reports</h1>
+        <p class="seo-lead">Scrub Bearer JWTs, cookies, emails, API keys, and custom JSON keys locally in Chrome before sharing bug reports or pasting into AI.</p>
+        <a class="seo-cta" href="https://chromewebstore.google.com/detail/bugcontext-ai-%E2%80%94-local-bug/nohpjfjoiinpegfchpejlnchimelldpn" target="_blank" rel="noopener noreferrer">Add BugContext AI to Chrome — Free</a>
+      </header>
+
+      
+      <section class="seo-section">
+        <h2>Defense-in-Depth Secret Scrubbing</h2>
+        <p>BugContext AI redacts secrets at three layers: at input/network capture time, during Markdown/Playwright export, and visually via burned-in canvas redaction masks on screenshots.</p>
+      </section>
+      <section class="seo-section">
+        <h2>Custom Header, JSON Key &amp; ReDoS-Safe Regex Rules</h2>
+        <p>Add your own internal header names (like <code>x-internal-auth</code>), JSON payload keys (like <code>ssn</code> or <code>tenantSecret</code>), and custom regex patterns validated against catastrophic backtracking.</p>
+      </section>
+
+      
+      
+      <section class="seo-section" aria-label="Frequently Asked Questions">
+        <h2>Frequently Asked Questions</h2>
+        <div class="seo-faq-list">
+          
+          <details class="seo-faq-item" open>
+            <summary>Are password and OTP fields ever recorded?</summary>
+            <p>Never. Password, hidden, credit card (cc-*), and one-time-code fields are ignored completely at the DOM listener.</p>
+          </details>
+          <details class="seo-faq-item" open>
+            <summary>Are redaction masks on screenshots permanent?</summary>
+            <p>Yes. Redacted regions are burned directly into the exported PNG pixels so original text cannot be recovered.</p>
+          </details>
+        </div>
+      </section>
+
+      <section class="seo-section" aria-label="Install CTA">
+        <a class="seo-cta" href="https://chromewebstore.google.com/detail/bugcontext-ai-%E2%80%94-local-bug/nohpjfjoiinpegfchpejlnchimelldpn" target="_blank" rel="noopener noreferrer">Add BugContext AI to Chrome — Free</a>
+      </section>
+
+      
+      <aside class="seo-related" aria-label="Related guides">
+        <h2>Related Guides</h2>
+        <ul>
+          <li><a href="../jam-dev-local-alternative/">Local-First Jam.dev Alternative: 100% Offline Bug Context for AI Coding</a></li><li><a href="../debug-with-claude-code-browser-context/">Give Claude &amp; ChatGPT Full Browser Bug Context Without Exposing Secrets</a></li><li><a href="../capture-network-errors-across-page-reload/">Capture Browser Console &amp; Network 500 Errors Across Page Reloads</a></li>
+        </ul>
+      </aside>
+
+      <footer class="seo-footer">
+        <a href="../">BugContext AI</a>
+        <a href="../privacy.html">Privacy Policy</a>
+        <a href="../sitemap.xml">Sitemap</a>
+      </footer>
+    </main>
+  </body>
+</html>

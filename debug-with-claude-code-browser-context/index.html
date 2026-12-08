@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Give Claude &amp; ChatGPT Full Browser Bug Context Without Exposing Secrets</title>
+    <meta name="description" content="Debug faster with Claude and ChatGPT using clean, secret-redacted browser repro steps, failed API payloads, and annotated screenshots." />
+    <link rel="canonical" href="https://ductinhkzz.github.io/bugcontext-ai/debug-with-claude-code-browser-context/" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Give Claude &amp; ChatGPT Full Browser Bug Context Without Exposing Secrets" />
+    <meta property="og:description" content="Debug faster with Claude and ChatGPT using clean, secret-redacted browser repro steps, failed API payloads, and annotated screenshots." />
+    <meta property="og:url" content="https://ductinhkzz.github.io/bugcontext-ai/debug-with-claude-code-browser-context/" />
+    <meta property="og:image" content="https://ductinhkzz.github.io/bugcontext-ai/og-card.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Give Claude &amp; ChatGPT Full Browser Bug Context Without Exposing Secrets" />
+    <meta name="twitter:description" content="Debug faster with Claude and ChatGPT using clean, secret-redacted browser repro steps, failed API payloads, and annotated screenshots." />
+    <meta name="twitter:image" content="https://ductinhkzz.github.io/bugcontext-ai/og-card.png" />
+    <link rel="stylesheet" href="../styles.css" />
+    <style>
+      .seo-shell { max-width: 860px; margin: 0 auto; padding: 32px 20px 64px; }
+      .seo-nav { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 32px; font-size: 14px; }
+      .seo-nav a { color: #38bdf8; text-decoration: none; }
+      .seo-eyebrow { display: inline-block; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: #38bdf8; margin-bottom: 10px; }
+      .seo-hero h1 { font-size: clamp(1.8rem, 4vw, 2.5rem); line-height: 1.15; margin: 0 0 14px; }
+      .seo-lead { font-size: 1.05rem; opacity: 0.88; line-height: 1.6; margin-bottom: 22px; }
+      .seo-cta { display: inline-block; padding: 12px 20px; border-radius: 10px; background: #0ea5e9; color: #082f49; font-weight: 700; text-decoration: none; }
+      .seo-section { margin-top: 36px; line-height: 1.7; }
+      .seo-section h2 { font-size: 1.35rem; margin-bottom: 12px; }
+      .seo-table-wrap { overflow-x: auto; border: 1px solid rgba(148,163,184,0.2); border-radius: 12px; }
+      .seo-table { width: 100%; border-collapse: collapse; font-size: 14px; text-align: left; }
+      .seo-table th, .seo-table td { padding: 12px 14px; border-bottom: 1px solid rgba(148,163,184,0.14); }
+      .seo-faq-item { border: 1px solid rgba(148,163,184,0.2); border-radius: 10px; padding: 12px 16px; margin-bottom: 10px; }
+      .seo-faq-item summary { font-weight: 600; cursor: pointer; }
+      .seo-related { margin-top: 40px; padding-top: 24px; border-top: 1px solid rgba(148,163,184,0.2); }
+      .seo-related ul { display: grid; gap: 10px; padding-left: 18px; }
+      .seo-related a { color: #38bdf8; text-decoration: none; }
+      .seo-footer { margin-top: 44px; padding-top: 20px; border-top: 1px solid rgba(148,163,184,0.16); font-size: 13px; display: flex; flex-wrap: wrap; gap: 16px; opacity: 0.8; }
+      .seo-footer a { color: inherit; }
+    </style>
+    <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Article","headline":"Give Claude & ChatGPT Full Browser Bug Context Without Exposing Secrets","description":"Debug faster with Claude and ChatGPT using clean, secret-redacted browser repro steps, failed API payloads, and annotated screenshots.","keywords":"debug with claude browser context","datePublished":"2026-12-08","dateModified":"2026-12-08","mainEntityOfPage":"https://ductinhkzz.github.io/bugcontext-ai/debug-with-claude-code-browser-context/","publisher":{"@type":"Organization","name":"BugContext AI","url":"https://ductinhkzz.github.io/bugcontext-ai/"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"BugContext AI","item":"https://ductinhkzz.github.io/bugcontext-ai/"},{"@type":"ListItem","position":2,"name":"Give Claude & ChatGPT Full Browser Bug Context Without Exposing Secrets","item":"https://ductinhkzz.github.io/bugcontext-ai/debug-with-claude-code-browser-context/"}]},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Which AI agents are supported?","acceptedAnswer":{"@type":"Answer","text":"Universal Markdown works with ChatGPT, Claude, Gemini, Cursor, Windsurf, GitHub Copilot, and Cline via 5 built-in presets."}},{"@type":"Question","name":"Does BugContext AI send data directly to an LLM API?","acceptedAnswer":{"@type":"Answer","text":"No. You stay in complete control of what you paste."}}]}]}</script>
+  </head>
+  <body>
+    <main class="seo-shell">
+      <nav class="seo-nav" aria-label="Breadcrumb">
+        <a href="../">&larr; BugContext AI Home</a>
+        <a href="https://chromewebstore.google.com/detail/bugcontext-ai-%E2%80%94-local-bug/nohpjfjoiinpegfchpejlnchimelldpn" target="_blank" rel="noopener noreferrer">Add BugContext AI to Chrome — Free</a>
+      </nav>
+
+      <header class="seo-hero">
+        <span class="seo-eyebrow">Workflow · Claude, ChatGPT &amp; Gemini</span>
+        <h1>Give Claude &amp; ChatGPT Full Browser Bug Context Without Exposing Secrets</h1>
+        <p class="seo-lead">Debug faster with Claude and ChatGPT using clean, secret-redacted browser repro steps, failed API payloads, and annotated screenshots.</p>
+        <a class="seo-cta" href="https://chromewebstore.google.com/detail/bugcontext-ai-%E2%80%94-local-bug/nohpjfjoiinpegfchpejlnchimelldpn" target="_blank" rel="noopener noreferrer">Add BugContext AI to Chrome — Free</a>
+      </header>
+
+      
+      <section class="seo-section">
+        <h2>Clean Context for Any AI Coding Assistant</h2>
+        <p>Whether you paste into Claude Code, Claude Web, ChatGPT, or Gemini, BugContext AI outputs a structured bug bundle with exact user actions, failed HTTP endpoints, and console errors.</p>
+      </section>
+      <section class="seo-section">
+        <h2>Zero-Trust Redaction Before You Copy</h2>
+        <p>Authorization headers, cookies, JWTs, API keys, and emails are scrubbed automatically at capture time—plus you can paint burned-in blur/redaction masks onto screenshots before copying.</p>
+      </section>
+
+      
+      
+      <section class="seo-section" aria-label="Frequently Asked Questions">
+        <h2>Frequently Asked Questions</h2>
+        <div class="seo-faq-list">
+          
+          <details class="seo-faq-item" open>
+            <summary>Which AI agents are supported?</summary>
+            <p>Universal Markdown works with ChatGPT, Claude, Gemini, Cursor, Windsurf, GitHub Copilot, and Cline via 5 built-in presets.</p>
+          </details>
+          <details class="seo-faq-item" open>
+            <summary>Does BugContext AI send data directly to an LLM API?</summary>
+            <p>No. You stay in complete control of what you paste.</p>
+          </details>
+        </div>
+      </section>
+
+      <section class="seo-section" aria-label="Install CTA">
+        <a class="seo-cta" href="https://chromewebstore.google.com/detail/bugcontext-ai-%E2%80%94-local-bug/nohpjfjoiinpegfchpejlnchimelldpn" target="_blank" rel="noopener noreferrer">Add BugContext AI to Chrome — Free</a>
+      </section>
+
+      
+      <aside class="seo-related" aria-label="Related guides">
+        <h2>Related Guides</h2>
+        <ul>
+          <li><a href="../send-browser-errors-to-cursor/">How to Send Browser Console, Network &amp; Repro Steps to Cursor in 1 Click</a></li><li><a href="../redact-jwt-bearer-tokens-bug-reports/">How to Automatically Redact JWT Tokens, Cookies &amp; PII Before Sharing Bug Reports</a></li><li><a href="../jam-dev-local-alternative/">Local-First Jam.dev Alternative: 100% Offline Bug Context for AI Coding</a></li>
+        </ul>
+      </aside>
+
+      <footer class="seo-footer">
+        <a href="../">BugContext AI</a>
+        <a href="../privacy.html">Privacy Policy</a>
+        <a href="../sitemap.xml">Sitemap</a>
+      </footer>
+    </main>
+  </body>
+</html>

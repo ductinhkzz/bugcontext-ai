@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Send Browser Console, Network &amp; Repro Steps to Cursor in 1 Click</title>
+    <meta name="description" content="Stop manually copying DevTools logs into Cursor. Capture user clicks, inputs, redacted 4xx/5xx responses, and screenshots in 1 click." />
+    <link rel="canonical" href="https://ductinhkzz.github.io/bugcontext-ai/send-browser-errors-to-cursor/" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Send Browser Console, Network &amp; Repro Steps to Cursor in 1 Click" />
+    <meta property="og:description" content="Stop manually copying DevTools logs into Cursor. Capture user clicks, inputs, redacted 4xx/5xx responses, and screenshots in 1 click." />
+    <meta property="og:url" content="https://ductinhkzz.github.io/bugcontext-ai/send-browser-errors-to-cursor/" />
+    <meta property="og:image" content="https://ductinhkzz.github.io/bugcontext-ai/og-card.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Send Browser Console, Network &amp; Repro Steps to Cursor in 1 Click" />
+    <meta name="twitter:description" content="Stop manually copying DevTools logs into Cursor. Capture user clicks, inputs, redacted 4xx/5xx responses, and screenshots in 1 click." />
+    <meta name="twitter:image" content="https://ductinhkzz.github.io/bugcontext-ai/og-card.png" />
+    <link rel="stylesheet" href="../styles.css" />
+    <style>
+      .seo-shell { max-width: 860px; margin: 0 auto; padding: 32px 20px 64px; }
+      .seo-nav { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 32px; font-size: 14px; }
+      .seo-nav a { color: #38bdf8; text-decoration: none; }
+      .seo-eyebrow { display: inline-block; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: #38bdf8; margin-bottom: 10px; }
+      .seo-hero h1 { font-size: clamp(1.8rem, 4vw, 2.5rem); line-height: 1.15; margin: 0 0 14px; }
+      .seo-lead { font-size: 1.05rem; opacity: 0.88; line-height: 1.6; margin-bottom: 22px; }
+      .seo-cta { display: inline-block; padding: 12px 20px; border-radius: 10px; background: #0ea5e9; color: #082f49; font-weight: 700; text-decoration: none; }
+      .seo-section { margin-top: 36px; line-height: 1.7; }
+      .seo-section h2 { font-size: 1.35rem; margin-bottom: 12px; }
+      .seo-table-wrap { overflow-x: auto; border: 1px solid rgba(148,163,184,0.2); border-radius: 12px; }
+      .seo-table { width: 100%; border-collapse: collapse; font-size: 14px; text-align: left; }
+      .seo-table th, .seo-table td { padding: 12px 14px; border-bottom: 1px solid rgba(148,163,184,0.14); }
+      .seo-faq-item { border: 1px solid rgba(148,163,184,0.2); border-radius: 10px; padding: 12px 16px; margin-bottom: 10px; }
+      .seo-faq-item summary { font-weight: 600; cursor: pointer; }
+      .seo-related { margin-top: 40px; padding-top: 24px; border-top: 1px solid rgba(148,163,184,0.2); }
+      .seo-related ul { display: grid; gap: 10px; padding-left: 18px; }
+      .seo-related a { color: #38bdf8; text-decoration: none; }
+      .seo-footer { margin-top: 44px; padding-top: 20px; border-top: 1px solid rgba(148,163,184,0.16); font-size: 13px; display: flex; flex-wrap: wrap; gap: 16px; opacity: 0.8; }
+      .seo-footer a { color: inherit; }
+    </style>
+    <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Article","headline":"How to Send Browser Console, Network & Repro Steps to Cursor in 1 Click","description":"Stop manually copying DevTools logs into Cursor. Capture user clicks, inputs, redacted 4xx/5xx responses, and screenshots in 1 click.","keywords":"send browser errors to cursor","datePublished":"2026-12-08","dateModified":"2026-12-08","mainEntityOfPage":"https://ductinhkzz.github.io/bugcontext-ai/send-browser-errors-to-cursor/","publisher":{"@type":"Organization","name":"BugContext AI","url":"https://ductinhkzz.github.io/bugcontext-ai/"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"BugContext AI","item":"https://ductinhkzz.github.io/bugcontext-ai/"},{"@type":"ListItem","position":2,"name":"How to Send Browser Console, Network & Repro Steps to Cursor in 1 Click","item":"https://ductinhkzz.github.io/bugcontext-ai/send-browser-errors-to-cursor/"}]},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Does it capture text typed into search bars and forms?","acceptedAnswer":{"@type":"Answer","text":"Yes. Non-sensitive inputs are captured with debounce and length caps while password, hidden, cc-*, and OTP fields are never read."}},{"@type":"Question","name":"Can I customize the prompt format for Cursor?","acceptedAnswer":{"@type":"Answer","text":"Yes. Pick the Cursor/Windsurf preset or define your own custom Markdown template in Settings."}}]}]}</script>
+  </head>
+  <body>
+    <main class="seo-shell">
+      <nav class="seo-nav" aria-label="Breadcrumb">
+        <a href="../">&larr; BugContext AI Home</a>
+        <a href="https://chromewebstore.google.com/detail/bugcontext-ai-%E2%80%94-local-bug/nohpjfjoiinpegfchpejlnchimelldpn" target="_blank" rel="noopener noreferrer">Add BugContext AI to Chrome — Free</a>
+      </nav>
+
+      <header class="seo-hero">
+        <span class="seo-eyebrow">Workflow · Cursor &amp; Windsurf</span>
+        <h1>How to Send Browser Console, Network &amp; Repro Steps to Cursor in 1 Click</h1>
+        <p class="seo-lead">Stop manually copying DevTools logs into Cursor. Capture user clicks, inputs, redacted 4xx/5xx responses, and screenshots in 1 click.</p>
+        <a class="seo-cta" href="https://chromewebstore.google.com/detail/bugcontext-ai-%E2%80%94-local-bug/nohpjfjoiinpegfchpejlnchimelldpn" target="_blank" rel="noopener noreferrer">Add BugContext AI to Chrome — Free</a>
+      </header>
+
+      
+      <section class="seo-section">
+        <h2>Why Pasting Raw DevTools Logs Wastes Context Tokens</h2>
+        <p>Copy-pasting fragmented console stack traces and Network tab responses into Cursor leaves out the exact sequence of clicks and text inputs that triggered the bug.</p><p>BugContext AI packs your DOM repro steps, console errors, unhandled rejections, and redacted 4xx/5xx payloads into a compact Markdown prompt tailored for Cursor, Windsurf, Copilot, or Cline.</p>
+      </section>
+      <section class="seo-section">
+        <h2>Built-In Token Budget &amp; Framework Context</h2>
+        <p>Choose a token budget (1K–4K) and include React/Next.js/Vite framework hints automatically so Cursor pinpoints the failing component and API route on the first pass.</p>
+      </section>
+
+      
+      
+      <section class="seo-section" aria-label="Frequently Asked Questions">
+        <h2>Frequently Asked Questions</h2>
+        <div class="seo-faq-list">
+          
+          <details class="seo-faq-item" open>
+            <summary>Does it capture text typed into search bars and forms?</summary>
+            <p>Yes. Non-sensitive inputs are captured with debounce and length caps while password, hidden, cc-*, and OTP fields are never read.</p>
+          </details>
+          <details class="seo-faq-item" open>
+            <summary>Can I customize the prompt format for Cursor?</summary>
+            <p>Yes. Pick the Cursor/Windsurf preset or define your own custom Markdown template in Settings.</p>
+          </details>
+        </div>
+      </section>
+
+      <section class="seo-section" aria-label="Install CTA">
+        <a class="seo-cta" href="https://chromewebstore.google.com/detail/bugcontext-ai-%E2%80%94-local-bug/nohpjfjoiinpegfchpejlnchimelldpn" target="_blank" rel="noopener noreferrer">Add BugContext AI to Chrome — Free</a>
+      </section>
+
+      
+      <aside class="seo-related" aria-label="Related guides">
+        <h2>Related Guides</h2>
+        <ul>
+          <li><a href="../debug-with-claude-code-browser-context/">Give Claude &amp; ChatGPT Full Browser Bug Context Without Exposing Secrets</a></li><li><a href="../capture-network-errors-across-page-reload/">Capture Browser Console &amp; Network 500 Errors Across Page Reloads</a></li><li><a href="../export-browser-steps-to-playwright/">Turn Real Browser Bug Reproductions Into Clean Playwright .spec.ts Tests</a></li>
+        </ul>
+      </aside>
+
+      <footer class="seo-footer">
+        <a href="../">BugContext AI</a>
+        <a href="../privacy.html">Privacy Policy</a>
+        <a href="../sitemap.xml">Sitemap</a>
+      </footer>
+    </main>
+  </body>
+</html>

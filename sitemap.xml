@@ -2,12 +2,42 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://ductinhkzz.github.io/bugcontext-ai/</loc>
-    <changefreq>weekly</changefreq>
+    <lastmod>2026-12-08</lastmod>
     <priority>1.0</priority>
   </url>
   <url>
     <loc>https://ductinhkzz.github.io/bugcontext-ai/privacy.html</loc>
-    <changefreq>monthly</changefreq>
+    <lastmod>2026-12-08</lastmod>
+    <priority>0.4</priority>
+  </url>
+  <url>
+    <loc>https://ductinhkzz.github.io/bugcontext-ai/jam-dev-local-alternative/</loc>
+    <lastmod>2026-12-08</lastmod>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://ductinhkzz.github.io/bugcontext-ai/send-browser-errors-to-cursor/</loc>
+    <lastmod>2026-12-08</lastmod>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://ductinhkzz.github.io/bugcontext-ai/debug-with-claude-code-browser-context/</loc>
+    <lastmod>2026-12-08</lastmod>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://ductinhkzz.github.io/bugcontext-ai/redact-jwt-bearer-tokens-bug-reports/</loc>
+    <lastmod>2026-12-08</lastmod>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://ductinhkzz.github.io/bugcontext-ai/capture-network-errors-across-page-reload/</loc>
+    <lastmod>2026-12-08</lastmod>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://ductinhkzz.github.io/bugcontext-ai/export-browser-steps-to-playwright/</loc>
+    <lastmod>2026-12-08</lastmod>
     <priority>0.8</priority>
   </url>
 </urlset>
