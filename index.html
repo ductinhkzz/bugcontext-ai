@@ -3,69 +3,80 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>BugContext AI — 100% Local Bug Context for Cursor &amp; Claude</title>
+    <title>BugContext AI — Local Bug Context for Any AI Agent</title>
     <meta
       name="description"
-      content="Zero-account Chrome MV3 extension (v1.2.0) that captures semantic repro steps, redacted 4xx/5xx failures, console errors, framework hints, and annotated screenshots locally."
+      content="100% local-first Chrome extension (v2.0.0) capturing semantic DOM and text-input repro steps, redacted 4xx/5xx failures, deduplicated console errors and promise rejections, framework state keys, and annotated screenshots for ChatGPT, Claude, Gemini, Cursor, Windsurf, Copilot, and Cline."
     />
-    <meta name="google-site-verification" content="REPLACE_WITH_GSC_TOKEN" />
-    <link rel="canonical" href="https://ductinhkzz.github.io/bugcontext-ai/" />
+    <link rel="canonical" href="https://bugcontext.dev/" />
+    <meta property="og:title" content="BugContext AI — Local Bug Context for Any AI Agent" />
+    <meta
+      property="og:description"
+      content="100% local-first Chrome extension (v2.0.0) capturing semantic DOM and text-input repro steps, redacted 4xx/5xx failures, deduplicated console errors and promise rejections, framework state keys, and annotated screenshots for ChatGPT, Claude, Gemini, Cursor, Windsurf, Copilot, and Cline."
+    />
     <link rel="stylesheet" href="./styles.css" />
+    <meta name="google-site-verification" content="REPLACE_WITH_GSC_TOKEN" />
   </head>
   <body>
     <div class="wrap">
       <header>
-        <a class="brand" href="./index.html">BugContext AI · v1.2.0</a>
+        <strong>BugContext AI</strong>
         <nav aria-label="Primary">
-          <a href="./index.html" aria-current="page">Overview</a>
-          <a href="./privacy.html">Privacy Policy</a>
-          <a href="https://github.com/ductinhkzz/bugcontext-ai" target="_blank" rel="noreferrer">GitHub</a>
-          <a href="https://github.com/ductinhkzz/bugcontext-ai/issues" target="_blank" rel="noreferrer">Support</a>
+          <a href="./about/index.html">About</a>
+          <a href="./privacy/index.html">Privacy</a>
+          <a href="./terms/index.html">Terms</a>
+          <a href="./contact/index.html">Contact</a>
         </nav>
       </header>
-
       <main>
-        <section class="hero">
-          <span class="badge">100% Local-First · Zero Accounts · Zero Cloud Uploads</span>
-          <h1>Turn messy browser bugs into clean AI prompts &amp; Playwright repros.</h1>
-          <p class="lead">
-            BugContext AI captures semantic DOM reproduction steps, redacted 4xx/5xx network failures,
-            deduplicated console errors &amp; unhandled rejections, read-only React/Next/Vue component hints,
-            and locally annotated screenshots right inside your Chrome Side Panel.
-          </p>
-          <div class="actions">
-            <a class="btn-primary" href="https://chromewebstore.google.com/" target="_blank" rel="noreferrer">
-              Chrome Web Store (Coming Soon)
-            </a>
-            <a class="btn-secondary" href="./privacy.html">Read Privacy Policy</a>
-          </div>
-        </section>
-
+        <h1>Bug context for any AI agent. 100% local.</h1>
+        <p>
+          BugContext AI (v2.0.0) captures semantic DOM and text-input repro steps across reloads and
+          redirects, redacted 4xx/5xx network failures, deduplicated console errors and unhandled
+          promise rejections, on-demand framework component and state key hints, and annotated
+          screenshots with permanent burned-in pixel redaction — ready for ChatGPT, Claude / Claude
+          Code, Gemini, Cursor, Windsurf, Copilot, Cline, and GitHub Issues without accounts,
+          servers, <code>chrome.debugger</code>, or <code>&lt;all_urls&gt;</code> host permissions.
+        </p>
+        <p>
+          <em>Local-only disclaimer:</em> BugContext AI formats structured bug context strictly
+          inside your browser — it does not send prompts to any cloud model or perform remote AI
+          analysis.
+        </p>
         <section class="card">
-          <h2>Built for Localhost &amp; Sensitive Staging Environments</h2>
+          <h2>What Ships Locally in v2.0.0</h2>
           <ul>
-            <li><strong>Minimal MV3 Permissions:</strong> Strictly <code>activeTab</code>, <code>scripting</code>, <code>sidePanel</code>, and <code>storage</code> — never <code>&lt;all_urls&gt;</code> or <code>chrome.debugger</code>.</li>
-            <li><strong>At-Source &amp; Burned-In Redaction:</strong> Automatically masks passwords, JWTs, auth headers, API keys, and cards before data hits RAM, plus permanent canvas pixelation in the Side Panel annotator.</li>
-            <li><strong>1-Click Developer Export:</strong> Copy a token-budgeted Markdown bug prompt + PNG (<code>Mod+Enter</code>), export an offline <code>.zip</code>, or copy an opt-in Playwright <code>repro.spec.ts</code>.</li>
+            <li>
+              <strong>Universal AI Prompt Presets &amp; Custom Templates:</strong> Switch between
+              Universal AI, Claude Code / Cursor, ChatGPT / Gemini, GitHub Issue, or a single-pass
+              zero-<code>eval</code> custom template editor with automatic sink redaction.
+            </li>
+            <li>
+              <strong>Reliable Input Tracking &amp; Cross-Reload Persistence:</strong> Debounced
+              <code>composedPath()</code> input capture across Shadow DOM, controlled React/Vue
+              inputs, and <code>contenteditable</code> editors (with password/card/OTP exclusion),
+              plus non-destructive reload, redirect, and <code>[Resume]</code> session continuity.
+            </li>
+            <li>
+              <strong>ReDoS-Safe Custom Redaction &amp; Burned-In Annotator:</strong> Define custom
+              headers, JSON keys, and statically validated regex rules applied at source, sink, and
+              burned-in <code>OffscreenCanvas</code> screenshot labels.
+            </li>
+            <li>
+              <strong>1-Click Export &amp; Offline Pro License Ready:</strong> Copy prompts, export
+              offline <code>.zip</code> bundles or Playwright <code>.spec.ts</code> tests, open a
+              compacted <code>&lt;= 6,500</code>-char GitHub Issue URL, and verify offline
+              <code>Ed25519</code> Pro licenses locally in <code>chrome.storage.local</code> with
+              zero outbound network requests.
+            </li>
           </ul>
         </section>
-
-        <section class="card">
-          <h2>Support &amp; Security Contact</h2>
-          <p style="margin:0;color:var(--text-muted)">
-            Questions or bug reports? Open an issue on
-            <a href="https://github.com/ductinhkzz/bugcontext-ai/issues" target="_blank" rel="noreferrer">GitHub Issues</a>
-            or contact <code>ductinhkzz</code> via GitHub.
-          </p>
-        </section>
       </main>
-
       <footer>
-        <span>BugContext AI v1.2.0 · Zero Telemetry</span>
-        <div>
-          <a href="./privacy.html">Privacy Policy</a>
-          <a href="https://github.com/ductinhkzz/bugcontext-ai/releases" target="_blank" rel="noreferrer">Releases</a>
-        </div>
+        <a href="./about/index.html">About</a>
+        <a href="./privacy/index.html">Privacy</a>
+        <a href="./terms/index.html">Terms</a>
+        <a href="./contact/index.html">Contact</a>
       </footer>
     </div>
   </body>
